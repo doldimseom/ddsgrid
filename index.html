@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDSGrid</title>
+
+<!-- 파비콘 — 절대경로는 vite가 base(/ddsgrid/)를 붙여 재작성한다 -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180.png">
+
+<!-- OG 태그 — content는 vite가 재작성하지 않으므로 og:image·og:url은 절대 URL로 직접 적는다.
+     (파비콘의 href와 달리 base가 자동으로 붙지 않음. 레포명·도메인 변경 시 여기도 함께 수정) -->
+<meta property="og:type"         content="website">
+<meta property="og:title"        content="DDSGrid">
+<meta property="og:description"  content="원하는 레이아웃의 캐릭터 정리 시트를 만들고 PNG로 저장하세요.">
+<meta property="og:url"          content="https://doldimseom.github.io/ddsgrid/">
+<meta property="og:image"        content="https://doldimseom.github.io/ddsgrid/og-grid.png">
+<meta property="og:image:type"   content="image/png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"    content="DDS GRID — OC 외관표를 간단하게 만드는 캔버스 웹">
+<meta name="twitter:card"        content="summary_large_image">
+
+<!-- 폰트 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Serif+KR:wght@300;400;700&family=Black+Han+Sans&family=Chiron+GoRound+TC:wght@200;900&family=Orbit&family=Mrs+Saint+Delafield&family=Corinthia:wght@400;700&family=Bitcount+Grid+Double&family=Bangers&family=Rubik+Dirt&display=swap" rel="stylesheet">
+<!-- Pretendard — 폴백 체인 전역 기본값으로 코드 곳곳에 하드코딩돼 있었으나 실제 로드되는
+     곳이 없어 시스템에 미설치 시 DOM·PNG 렌더가 서로 다른 폴백으로 어긋나던 문제 수정 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.css">
+
+<link rel="stylesheet" href="/legacy/style.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     플로팅 UI — 4코너
+══════════════════════════════════════════ -->
+
+<!-- 좌상단: 사용 가이드 ? 버튼 -->
+<button id="gm-help-btn" onclick="_gmToggleDrawer()" title="사용 가이드">?</button>
+
+<!-- 좌상단: 탭 pill — float-tab-label로 슬라이드인 애니메이션 -->
+<div class="float-tabs" id="float-tabs">
+  <button class="float-tab active" id="nb-canvas" onclick="switchNav('canvas')" data-tip="캔버스">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="14" rx="1.5"/><path d="M3.5 9.5h17M9.5 4.5v14"/></svg>
+    <span class="float-tab-label">캔버스</span>
+  </button>
+  <button class="float-tab" id="nb-sticker" onclick="switchNav('sticker')" data-tip="스티커">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5h-7A3.5 3.5 0 0 0 3.5 7v10A3.5 3.5 0 0 0 7 20.5h7L20.5 14V7A3.5 3.5 0 0 0 17 3.5z"/><path d="M14 20.5V17a3 3 0 0 1 3-3h3.5"/></svg>
+    <span class="float-tab-label">스티커</span>
+  </button>
+  <button class="float-tab" id="nb-bg" onclick="switchNav('bg')" data-tip="배경지">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15.5h17M9.5 3.5v17M15.5 3.5v17" stroke-width="1.1"/></svg>
+    <span class="float-tab-label">배경지</span>
+  </button>
+  <button class="float-tab" id="nb-header" onclick="switchNav('header')" data-tip="헤더">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="5" rx="1"/><path d="M3.5 13h13M3.5 17h9"/></svg>
+    <span class="float-tab-label">헤더</span>
+  </button>
+  <button class="float-tab" id="nb-preset" onclick="switchNav('preset')" data-tip="프리셋">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>
+    <span class="float-tab-label">프리셋</span>
+  </button>
+  <button class="float-tab" id="nb-tools" onclick="switchNav('tools')" data-tip="도구">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 1 1.4 0l1.6 1.6a1 1 0 0 1 0 1.4L9.5 17.5 5.5 18.5l1-4L14.7 6.3z"/><path d="M3.5 20.5h17"/></svg>
+    <span class="float-tab-label">도구</span>
+  </button>
+</div>
+
+<!-- 우상단: 실행취소/재실행 + PNG 저장 -->
+<!-- undo/redo + 블록 추가 combo-pill -->
+<div class="combo-pill" id="combo-pill">
+  <button id="btn-undo" class="cpill-btn" onclick="performUndo()" disabled title="실행 취소 (Ctrl+Z)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <path d="M4.5 9.5h9.5a4.5 4.5 0 0 1 0 9H9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M7.8 6 4.3 9.5 7.8 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button id="btn-redo" class="cpill-btn" onclick="performRedo()" disabled title="다시 실행 (Ctrl+Y)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <path d="M19.5 9.5H10a4.5 4.5 0 0 0 0 9h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M16.2 6l3.5 3.5L16.2 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <div class="cpill-sep"></div>
+  <button class="cpill-btn cpill-add" id="btn-add-blk" onclick="showBlkPopup(this)" title="블록 추가">
+    <span style="font-size:16px;line-height:1;font-weight:600;">+</span>
+    블록 추가
+  </button>
+</div>
+
+<div class="float-save">
+  <button id="btn-copy" class="btn-copy" onclick="copyPNGToClipboard()" title="클립보드로 복사" aria-label="클립보드로 복사">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+      <rect x="4.5" y="4.5" width="7" height="7" rx="1.75" stroke="white" stroke-width="1.5"/>
+      <path d="M8.5 4.5V3.25c0-1-.75-1.75-1.75-1.75H3.25C2.25 1.5 1.5 2.25 1.5 3.25V7c0 1 .75 1.75 1.75 1.75H4.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button id="btn-save" onclick="saveAsPNG()">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+      <path d="M6.5 1v7M3.5 5.5L6.5 9l3-3.5M1.5 10.5h10" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    PNG 저장
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════
+     앱 바디
+══════════════════════════════════════════ -->
+<div class="app-body">
+
+  <!-- 좌측 콘텐츠 패널 -->
+  <div class="leftpanel" id="edit-panel">
+
+    <div class="leftpanel-scroll">
+
+    <!-- 뷰 A: 프리셋 패널 -->
+    <div class="panel-view" id="panel-preset">
+      <div class="panel-head">
+        <div class="panel-title">
+          <div class="panel-badge">P</div>
+          프리셋
+        </div>
+        <div class="panel-sub">기본 프리셋 불러오기</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- 가이드 -->
+        <div class="preset-section-header">
+          <span class="preset-section-accent-bar"></span>
+          <span class="preset-section-name">가이드</span>
+          <span class="preset-section-count">1</span>
+        </div>
+        <div class="preset-grid">
+          <div class="preset-card selected" id="preset-guide" onclick="selectPreset('guide')">
+            <img class="preset-thumb-img" src="/legacy/thumbs/guide.png" alt="사용 가이드 미리보기" loading="lazy" draggable="false">
+            <div class="preset-name">사용 가이드</div>
+          </div>
+        </div>
+
+        <!-- 외관 정리표 -->
+        <div class="preset-section-header">
+          <span class="preset-section-accent-bar"></span>
+          <span class="preset-section-name">외관 정리표</span>
+          <span class="preset-section-count">2</span>
+        </div>
+        <div class="preset-grid">
+          <div class="preset-card" id="preset-o1" onclick="selectPreset('o1')">
+            <img class="preset-thumb-img" src="/legacy/thumbs/o1.png" alt="외관 정리표 1인 미리보기" loading="lazy" draggable="false">
+            <div class="preset-name">1인</div>
+          </div>
+          <div class="preset-card" id="preset-o2" onclick="selectPreset('o2')">
+            <img class="preset-thumb-img" src="/legacy/thumbs/o2.png" alt="외관 정리표 2인 미리보기" loading="lazy" draggable="false">
+            <div class="preset-name">2인</div>
+          </div>
+        </div>
+
+        <!-- 자기소개표 -->
+        <div class="preset-section-header">
+          <span class="preset-section-accent-bar"></span>
+          <span class="preset-section-name">자기소개표</span>
+          <span class="preset-section-count">1</span>
+        </div>
+        <div class="preset-grid">
+          <div class="preset-card" id="preset-j2" onclick="selectPreset('j2')">
+            <img class="preset-thumb-img" src="/legacy/thumbs/j2.png" alt="자기소개표 미리보기" loading="lazy" draggable="false">
+            <div class="preset-name">기본</div>
+          </div>
+        </div>
+
+        <!-- 기타 -->
+        <div class="preset-section-header">
+          <span class="preset-section-accent-bar"></span>
+          <span class="preset-section-name">기타</span>
+          <span class="preset-section-count">1</span>
+        </div>
+        <div class="preset-grid preset-grid--last">
+          <div class="preset-card" id="preset-e2" onclick="selectPreset('e2')">
+            <div class="preset-thumb-blank"></div>
+            <div class="preset-name">자유 캔버스</div>
+          </div>
+        </div>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-preset -->
+
+    <!-- 뷰 B: 캔버스 설정 패널 -->
+    <div class="panel-view active" id="panel-canvas">
+      <div class="panel-head">
+        <div class="panel-title">
+          <div class="panel-badge">C</div>
+          캔버스
+        </div>
+        <!-- 부제 6종은 guide.js GM_PANELS와 같은 문구로 통일 (세션54) -->
+        <div class="panel-sub">캔버스 사이즈 조절 및 블록 전체 컨트롤</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- hidden inputs for JS compat -->
+        <input type="hidden" id="sl-sheet-r" value="14"><input type="hidden" id="sn-sheet-r" value="14">
+        <input type="hidden" id="sl-radius" value="16"><input type="hidden" id="sn-radius" value="16">
+        <input type="hidden" id="sl-shadow" value="2"><input type="hidden" id="sn-shadow" value="2">
+
+        <!-- 시트 크기 — 수치 입력 (중앙 기준 대칭 확장·축소, 세션38) -->
+        <section class="grp">
+          <div class="grp-head">캔버스 크기</div>
+          <div class="grp-body">
+            <div class="row">
+              <span class="row-lbl">가로</span>
+              <div class="row-slider" id="sl-canvas-w" data-min="400" data-max="1600" data-val="800" data-fn="updateCanvasWidth(this.value)"><div class="row-slider-fill" style="width:33.3%"></div><div class="row-slider-thumb" style="left:33.3%"></div></div>
+              <input type="number" class="row-num" id="sn-canvas-w" min="400" max="1600" value="800" oninput="updateCanvasWidth(this.value)">
+            </div>
+            <div class="row">
+              <span class="row-lbl">세로</span>
+              <div class="row-slider" id="sl-canvas-h" data-min="400" data-max="1600" data-val="524" data-fn="updateCanvasHeight(this.value)"><div class="row-slider-fill" style="width:10.3%"></div><div class="row-slider-thumb" style="left:10.3%"></div></div>
+              <input type="number" class="row-num" id="sn-canvas-h" min="400" max="1600" value="524" oninput="updateCanvasHeight(this.value)">
+            </div>
+          </div>
+        </section>
+
+        <!-- 시트 -->
+        <section class="grp">
+          <div class="grp-head">캔버스</div>
+          <div class="grp-body">
+            <div class="field">
+              <div class="fieldlbl">라운딩</div>
+              <div class="tiles c4" id="canvas-radius-tiles">
+                <button class="tile" onclick="applySheetRadiusTile(0)"><div class="tile-ico"><div class="prev r0"></div></div><span class="tile-lbl">각짐</span></button>
+                <button class="tile" onclick="applySheetRadiusTile(6)"><div class="tile-ico"><div class="prev r1"></div></div><span class="tile-lbl">약간</span></button>
+                <button class="tile on" onclick="applySheetRadiusTile(14)"><div class="tile-ico"><div class="prev r2"></div></div><span class="tile-lbl">둥글게</span></button>
+                <button class="tile" onclick="applySheetRadiusTile(28)"><div class="tile-ico"><div class="prev r3b"></div></div><span class="tile-lbl">많이</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 전체 블록 설정 -->
+        <section class="grp">
+          <div class="grp-head">전체 블록 설정</div>
+          <div class="grp-body">
+            <div class="field">
+              <div class="fieldlbl">라운딩</div>
+              <div class="tiles c4" id="canvas-radius-all-tiles">
+                <button class="tile" onclick="applyAllRadius(0)"><div class="tile-ico"><div class="prev r0"></div></div><span class="tile-lbl">각짐</span></button>
+                <button class="tile" onclick="applyAllRadius(8)"><div class="tile-ico"><div class="prev r1"></div></div><span class="tile-lbl">둥글게</span></button>
+                <button class="tile on" onclick="applyAllRadius(16)"><div class="tile-ico"><div class="prev r2"></div></div><span class="tile-lbl">더둥글게</span></button>
+                <button class="tile" onclick="applyAllRadius(999)"><div class="tile-ico"><div class="prev r3"></div></div><span class="tile-lbl">원형</span></button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="fieldlbl">그림자</div>
+              <div class="tiles c3" id="canvas-shadow-tiles">
+                <button class="tile" onclick="applyAllShadow(0)"><div class="tile-ico"><div class="prev sh0"></div></div><span class="tile-lbl">없음</span></button>
+                <button class="tile" onclick="applyAllShadow(1)"><div class="tile-ico"><div class="prev sh1"></div></div><span class="tile-lbl">약</span></button>
+                <button class="tile on" onclick="applyAllShadow(2)"><div class="tile-ico"><div class="prev sh2"></div></div><span class="tile-lbl">강</span></button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="fieldlbl">외곽선</div>
+              <div class="tiles c3" id="canvas-stroke-tiles">
+                <button class="tile on" onclick="applyAllStroke(0)"><div class="tile-ico"><div class="prev st0"></div></div><span class="tile-lbl">없음</span></button>
+                <button class="tile" onclick="applyAllStroke(1)"><div class="tile-ico"><div class="prev st1"></div></div><span class="tile-lbl">약</span></button>
+                <button class="tile" onclick="applyAllStroke(2)"><div class="tile-ico"><div class="prev st2"></div></div><span class="tile-lbl">강</span></button>
+              </div>
+            </div>
+            <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'global-bg-picker',defaultHex:'#ffffff',label:'전체 블록 배경색'})">
+              <span class="cw" id="global-bg-swatch" style="background:#fff">
+                <input type="color" id="global-bg-picker" value="#ffffff"
+                  oninput="updateGlobal('bgColor',this.value); this.closest('.cw').style.background=this.value; var h=document.getElementById('global-bg-hex'); if(h)h.value=this.value.toUpperCase()">
+              </span>
+              <span class="meta">
+                <span class="nm">전체 블록 배경색</span>
+                <input class="hexedit" id="global-bg-hex" value="#FFFFFF" spellcheck="false"
+                  oninput="var v=this.value.trim(); if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('global-bg-picker'); if(p){p.value=v; document.getElementById('global-bg-swatch').style.background=v; updateGlobal('bgColor',v);}}">
+              </span>
+            </div>
+            <div class="field">
+              <div class="fieldlbl">전체 폰트</div>
+              <select class="row-input" id="global-font" onchange="updateGlobal('font',this.value)">
+                <option value="Pretendard">Pretendard</option>
+                <option value="Noto Serif KR">Noto Serif KR</option>
+                <option value="Cinzel">Cinzel</option>
+                <option value="Black Han Sans">Black Han Sans</option>
+                <option value="Chiron GoRound TC">Chiron GoRound TC</option>
+                <option value="Orbit">Orbit</option>
+                <option value="Mrs Saint Delafield">Mrs Saint Delafield</option>
+                <option value="Corinthia">Corinthia</option>
+                <option value="Bitcount Grid Double">Bitcount Grid Double</option>
+                <option value="Bangers">Bangers</option>
+                <option value="Rubik Dirt">Rubik Dirt</option>
+              </select>
+            </div>
+            <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'global-font-color-picker',defaultHex:'#212121',label:'전체 폰트 색상'})">
+              <span class="cw" id="global-font-color-cw" style="background:#212121">
+                <input type="color" id="global-font-color-picker" value="#212121"
+                  oninput="updateGlobal('fontColor',this.value); this.closest('.cw').style.background=this.value; var h=document.getElementById('global-font-color-hex'); if(h)h.value=this.value.toUpperCase()">
+              </span>
+              <span class="meta">
+                <span class="nm">전체 폰트 색상</span>
+                <input class="hexedit" id="global-font-color-hex" value="#212121" spellcheck="false"
+                  oninput="var v=this.value.trim(); if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('global-font-color-picker'); if(p){p.value=v; document.getElementById('global-font-color-cw').style.background=v; updateGlobal('fontColor',v);}}">
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 세부 조정 (접힘) -->
+        <div class="adv" id="canvas-adv">
+          <button class="adv-head" onclick="toggleCanvasAdv()">
+            <span class="adv-gear"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+            세부 조정
+            <span class="adv-caret"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="adv-body" id="canvas-adv-body" style="display:none;">
+            <div class="adv-inner">
+              <div class="row">
+                <span class="row-lbl">캔버스 라운딩</span>
+                <div class="row-slider" id="sl-sheet-r-adv" data-min="0" data-max="40" data-val="14" data-fn="updateSheetRadiusAdv(this.value)"><div class="row-slider-fill" style="width:35.0%"></div><div class="row-slider-thumb" style="left:35.0%"></div></div>
+                <input type="number" class="row-num" id="sn-sheet-r-adv" min="0" max="40" value="14" oninput="updateSheetRadiusAdv(this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">전체 외곽선</span>
+                <div class="row-slider" id="sl-stroke-adv" data-min="0" data-max="2" data-val="0" data-fn="applyAllStrokeAdv(this.value)"><div class="row-slider-fill" style="width:0%"></div><div class="row-slider-thumb" style="left:0%"></div></div>
+                <input type="number" class="row-num" id="sn-stroke-adv" min="0" max="2" value="0" oninput="applyAllStrokeAdv(this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-canvas -->
+
+    <!-- 뷰: 도구 패널 (독립 탭) -->
+    <div class="panel-view" id="panel-tools">
+      <div class="panel-head">
+        <div class="panel-title">
+          <div class="panel-badge">T</div>
+          도구
+        </div>
+        <div class="panel-sub">저장/불러오기, 버그제보, 기타 편의기능</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- 카드① 정렬 도구 -->
+        <div class="tools-card">
+          <div class="tools-card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="M12 3v18"/><path d="M7 7h10"/><path d="M9 12h6"/><path d="M7 17h10"/></svg>
+            정렬 도구
+          </div>
+          <button class="equalize-btn tools-action-btn" onclick="roundCanvasSize()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);flex-shrink:0"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+            캔버스 소수점 제거
+          </button>
+          <button class="equalize-btn tools-action-btn" onclick="equalizeBlockMargins()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);flex-shrink:0"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></svg>
+            캔버스 여백 동일하게
+          </button>
+          <div class="tools-divider"></div>
+          <div class="tools-toggle-row" id="snap-row">
+            <span class="tools-toggle-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);flex-shrink:0"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></svg>
+              <span id="snap-tile-lbl">자동 스냅</span>
+            </span>
+            <button class="png-sw on" id="snap-tile" onclick="toggleSnap()" title="자동 스냅 on/off"></button>
+          </div>
+        </div>
+
+        <!-- 카드② 내보내기 (PNG) -->
+        <div class="tools-card">
+          <div class="tools-card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="M12 15V3"/><path d="m8 11 4 4 4-4"/><path d="M2 17a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2"/></svg>
+            내보내기 (PNG)
+          </div>
+          <div class="tools-toggle-row">
+            <span class="tools-toggle-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#9E9E9E;flex-shrink:0"><rect width="18" height="18" x="3" y="3" rx="2" stroke-dasharray="4 3"/></svg>
+              여백 포함
+            </span>
+            <button class="png-sw on" id="png-margin-sw" onclick="togglePngMargin()" title="여백 포함 on/off"></button>
+          </div>
+          <div class="tools-divider"></div>
+          <div class="cpC-chip" id="png-bg-row" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'png-bg-picker',defaultHex:'#f2f2f2',label:'PNG 여백 배경색'})">
+            <span class="cw" id="png-bg-swatch" style="background:#f2f2f2">
+              <input type="color" id="png-bg-picker" value="#f2f2f2"
+                oninput="updatePngBg(this.value)">
+            </span>
+            <span class="meta">
+              <span class="nm">여백 배경색</span>
+              <input class="hexedit" id="png-bg-hex" value="#f2f2f2" spellcheck="false"
+                oninput="var v=this.value.trim(); if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('png-bg-picker'); if(p){p.value=v; updatePngBg(v);}}">
+            </span>
+          </div>
+        </div>
+
+        <!-- 저장 / 불러오기 -->
+        <button class="equalize-btn tools-action-btn tools-action-btn-center" onclick="openSlotModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#9E9E9E;flex-shrink:0"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+          저장 / 불러오기
+        </button>
+
+        <!-- 위험 영역 — 전체 리셋 -->
+        <div class="tools-danger-zone">
+          <button class="equalize-btn tools-danger-btn" onclick="resetAll()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            전체 리셋
+          </button>
+        </div>
+
+        <!-- 링크 푸터 -->
+        <div class="tools-footer">
+          <button class="tools-footer-btn accent" onclick="_gmToggleDrawer()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            사용 가이드
+          </button>
+          <span class="tools-footer-sep"></span>
+          <button class="tools-footer-btn bug-trigger" onclick="_gmBugReportToggle()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
+            버그 제보
+          </button>
+          <span class="tools-footer-spacer"></span>
+          <button class="tools-footer-btn" onclick="window.open('https://doldimseom.tistory.com/','_blank')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            돌딤섬 공방
+          </button>
+        </div>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-tools -->
+
+    <!-- 뷰 C: 헤더 패널 (독립 탭) -->
+    <div class="panel-view" id="panel-header-nav">
+      <div class="panel-head">
+        <div class="panel-title">
+          <div class="panel-badge">H</div>
+          헤더
+        </div>
+        <div class="panel-sub">헤더 영역 추가</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- 헤더 사용 -->
+        <section class="grp">
+          <div class="grp-body">
+            <div class="hdr-toggle-row">
+              <span class="hdr-toggle-label">헤더 사용</span>
+              <button class="hdr-toggle-sw" id="hdr-on-sw" onclick="toggleHeader()"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 헤더 옵션 — '헤더 사용'이 켜졌을 때만 노출 (updateHeaderBtns에서 토글) -->
+        <div id="hdr-opts-wrap" style="display:none;">
+
+        <!-- 헤더 타입 -->
+        <section class="grp">
+          <div class="grp-head">헤더 타입</div>
+          <div class="grp-body">
+            <div class="tiles c3">
+              <button class="tile on" id="hdr-type-basic" onclick="switchHeaderType('basic')">
+                <div class="tile-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+                <span class="tile-lbl">기본</span>
+              </button>
+              <button class="tile" id="hdr-type-sns" onclick="switchHeaderType('sns')">
+                <div class="tile-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+                <span class="tile-lbl">SNS</span>
+              </button>
+              <button class="tile" id="hdr-type-round" onclick="switchHeaderType('round')">
+                <div class="tile-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="3"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg></div>
+                <span class="tile-lbl">라운드</span>
+              </button>
+            </div>
+
+            <!-- 기본 -->
+            <div id="bp-hdr-basic-opts">
+              <div class="row">
+                <span class="row-lbl">배너 높이</span>
+                <div class="row-slider" id="bp-sl-banner-h" data-min="20" data-max="300" data-val="160" data-fn="syncHeaderProp('bannerH',this.value)"><div class="row-slider-fill" style="width:50.0%"></div><div class="row-slider-thumb" style="left:50.0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-banner-h" min="20" max="300" value="160" oninput="syncHeaderProp('bannerH',this.value)">
+              </div>
+            </div>
+
+            <!-- SNS -->
+            <div id="bp-hdr-sns-opts" style="display:none;">
+              <div class="fieldlbl" style="margin-bottom:8px;">네비바</div>
+              <div class="row">
+                <span class="row-lbl">높이</span>
+                <div class="row-slider" id="bp-sl-nav-h" data-min="24" data-max="56" data-val="32" data-fn="syncHeaderProp('navH',this.value)"><div class="row-slider-fill" style="width:25.0%"></div><div class="row-slider-thumb" style="left:25.0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-nav-h" min="24" max="56" value="32" oninput="syncHeaderProp('navH',this.value)">
+              </div>
+              <div class="row" style="margin-bottom:10px;">
+                <span class="row-lbl">텍스트</span>
+                <input class="row-input" type="text" id="bp-nav-text" value="← BACK" oninput="syncHeaderProp('navText',this.value)">
+              </div>
+              <div class="cpC-chip" style="margin-bottom:8px;" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-nav-bg-color',defaultHex:'#ffffff',label:'네비바 배경색'})">
+                <span class="cw" id="bp-nav-bg-swatch" style="background:#ffffff">
+                  <input type="color" id="bp-nav-bg-color" value="#ffffff"
+                    oninput="syncHeaderProp('navBgColor',this.value); this.closest('.cw').style.background=this.value; var h=document.getElementById('bp-nav-bg-label'); if(h)h.value=this.value.toUpperCase()">
+                </span>
+                <span class="meta">
+                  <span class="nm">네비바 배경색</span>
+                  <input class="hexedit" id="bp-nav-bg-label" value="#FFFFFF" spellcheck="false"
+                    oninput="var v=this.value.trim(); if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('bp-nav-bg-color'); if(p){p.value=v; document.getElementById('bp-nav-bg-swatch').style.background=v; syncHeaderProp('navBgColor',v);}}">
+                </span>
+              </div>
+              <div class="cpC-chip" style="margin-bottom:14px;" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-nav-font-color',defaultHex:'#212121',label:'네비바 텍스트색'})">
+                <span class="cw" id="bp-nav-font-swatch" style="background:#212121">
+                  <input type="color" id="bp-nav-font-color" value="#212121"
+                    oninput="syncHeaderProp('navFontColor',this.value); this.closest('.cw').style.background=this.value; var h=document.getElementById('bp-nav-font-label'); if(h)h.value=this.value.toUpperCase()">
+                </span>
+                <span class="meta">
+                  <span class="nm">네비바 텍스트색</span>
+                  <input class="hexedit" id="bp-nav-font-label" value="#212121" spellcheck="false"
+                    oninput="var v=this.value.trim(); if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('bp-nav-font-color'); if(p){p.value=v; document.getElementById('bp-nav-font-swatch').style.background=v; syncHeaderProp('navFontColor',v);}}">
+                </span>
+              </div>
+              <div class="fieldlbl" style="margin-bottom:8px;">헤더 높이</div>
+              <div class="row">
+                <span class="row-lbl">높이</span>
+                <div class="row-slider" id="bp-sl-sns-h" data-min="60" data-max="240" data-val="120" data-fn="syncHeaderProp('snsH',this.value)"><div class="row-slider-fill" style="width:33.3%"></div><div class="row-slider-thumb" style="left:33.3%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-sns-h" min="60" max="240" value="120" oninput="syncHeaderProp('snsH',this.value)">
+              </div>
+            </div>
+
+            <!-- 라운드 -->
+            <div id="bp-hdr-round-opts" style="display:none;">
+              <div class="row">
+                <span class="row-lbl">배너 높이</span>
+                <div class="row-slider" id="bp-sl-round-h" data-min="40" data-max="300" data-val="120" data-fn="syncHeaderProp('roundH',this.value)"><div class="row-slider-fill" style="width:30.8%"></div><div class="row-slider-thumb" style="left:30.8%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-round-h" min="40" max="300" value="120" oninput="syncHeaderProp('roundH',this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">겹침</span>
+                <div class="row-slider" id="bp-sl-round-overlap" data-min="0" data-max="60" data-val="24" data-fn="syncHeaderProp('roundOverlap',this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-round-overlap" min="0" max="60" value="24" oninput="syncHeaderProp('roundOverlap',this.value)">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 배경 -->
+        <section class="grp">
+          <div class="grp-head">배경</div>
+          <div class="grp-body">
+            <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-banner-bg-color',defaultHex:'#5B7CE6',label:'배너 배경색'})">
+              <span class="cw" id="bp-banner-bg-swatch" style="background:#5B7CE6">
+                <input type="color" id="bp-banner-bg-color" value="#5B7CE6"
+                  oninput="syncHeaderProp('bannerBgColor',this.value); var h=document.getElementById('bp-banner-bg-label'); if(h)h.value=this.value.toUpperCase()">
+              </span>
+              <span class="meta">
+                <span class="nm">배경색</span>
+                <input class="hexedit" id="bp-banner-bg-label" value="#5B7CE6" spellcheck="false"
+                  oninput="var v=this.value.trim(); if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('bp-banner-bg-color'); if(p){p.value=v; syncHeaderProp('bannerBgColor',v);}}">
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 이미지 -->
+        <section class="grp">
+          <div class="grp-head">이미지</div>
+          <div class="grp-body">
+            <div class="hdr-toggle-row">
+              <span class="hdr-toggle-label">이미지 사용</span>
+              <button class="hdr-toggle-sw" id="bp-banner-img-sw" onclick="syncHeaderProp('bannerImgOn', !headerData.bannerImgOn)"></button>
+            </div>
+            <div id="bp-hdr-img-opts" style="display:none;">
+              <div id="bp-hdr-img-upload-box" class="upload-box" onclick="triggerHeaderImgUpload('banner')" style="margin-top:8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 9l5-5 5 5M5 20h14"/></svg>
+                이미지 업로드
+                <em>또는 드래그&amp;드롭</em>
+              </div>
+              <div class="hint" style="margin-top:4px;">더블클릭 후 드래그·휠로 편집</div>
+            </div>
+          </div>
+        </section>
+
+        </div><!-- /hdr-opts-wrap -->
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-header-nav -->
+    <div class="panel-view" id="panel-bg">
+      <div class="panel-head">
+        <div class="panel-title">
+          <div class="panel-badge">B</div>
+          배경지
+        </div>
+        <div class="panel-sub">모눈종이 기본제공, 이미지 삽입 및 타일링</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- [배경색] -->
+        <section class="grp">
+          <div class="grp-head">배경색</div>
+          <div class="grp-body">
+            <div class="cpC-chip" id="bgl-color-chip" onclick="if(event.target.tagName!=='INPUT'&&!event.target.closest('#bgl-color-clear'))gmOpenColorPicker(this,{pickerId:'bgl-color-picker',defaultHex:'#F4F4F5',label:'배경지 배경색'})">
+              <span class="cw" id="bgl-color-cw" style="background:transparent;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%);background-size:8px 8px;background-position:0 0,4px 4px;">
+                <input type="color" id="bgl-color-picker" value="#F4F4F5" oninput="updateBgLayerColor(this.value)">
+              </span>
+              <span class="meta">
+                <span class="nm">배경색</span>
+                <input class="hexedit" id="bgl-color-hex" value="없음" spellcheck="false"
+                  oninput="var v=this.value.trim();if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('bgl-color-picker');if(p)p.value=v;var cw=document.getElementById('bgl-color-cw');if(cw){cw.style.backgroundImage='none';cw.style.backgroundColor=v;}updateBgLayerColor(v);}">
+              </span>
+              <button id="bgl-color-clear" onclick="event.stopPropagation();clearBgLayerColor()" title="배경색 제거" style="margin-left:auto;flex-shrink:0;font-size:10px;color:var(--text-dim);background:none;border:none;cursor:var(--gm-cursor-pointer);padding:2px 4px;">&#x2715;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- [배경 이미지] -->
+        <section class="grp">
+          <div class="grp-head" style="display:flex;align-items:center;justify-content:space-between;">
+            배경 이미지
+            <button class="png-sw" id="bgl-img-sw" onclick="toggleBgLayerImgOn()" title="배경 이미지 켜기/끄기"></button>
+          </div>
+          <div class="grp-body" id="bgl-img-body">
+
+            <!-- 소스 선택 tiles c2 -->
+            <div class="tiles c2" style="margin-bottom:10px;">
+              <button class="tile" id="bgl-src-upload" onclick="setBgLayerMode('upload')">
+                <div class="tile-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 14l2.5-3 2 2.5 2-2.5 2.5 3"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/></svg></div>
+                <span class="tile-lbl">업로드</span>
+              </button>
+              <button class="tile" id="bgl-src-grid" onclick="setBgLayerMode('grid')">
+                <div class="tile-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></div>
+                <span class="tile-lbl">모눈종이</span>
+              </button>
+            </div>
+
+            <!-- 업로드 패널 -->
+            <div id="bgl-upload-panel">
+              <div class="upload-box" id="bgl-upload-box" onclick="triggerBgLayerUpload()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 9l5-5 5 5M5 20h14"/></svg>
+                이미지 업로드<em>또는 드래그&amp;드롭</em>
+              </div>
+              <input type="file" id="bgl-file-input" accept="image/*" style="display:none;" onchange="onBgLayerFileChange(this)">
+              <div style="margin-bottom:8px;">
+                <div class="fieldlbl" style="margin-bottom:5px;">반복 방식</div>
+                <div class="tiles c3">
+                  <button class="tile on" id="bgl-rep-none" onclick="setBgLayerRepeat('none')"><span class="tile-lbl">원본</span></button>
+                  <button class="tile" id="bgl-rep-cover" onclick="setBgLayerRepeat('cover')"><span class="tile-lbl">채움</span></button>
+                  <button class="tile" id="bgl-rep-tile" onclick="setBgLayerRepeat('tile')"><span class="tile-lbl">타일</span></button>
+                </div>
+              </div>
+              <div id="bgl-tile-angle-row" style="display:none;margin-bottom:8px;">
+                <div class="fieldlbl" style="margin-bottom:5px;">각도</div>
+                <div class="tiles c4">
+                  <button class="tile on" id="bgl-ta-0"  onclick="setBgLayerTileAngle(0)"><span class="tile-lbl">0°</span></button>
+                  <button class="tile"    id="bgl-ta-15" onclick="setBgLayerTileAngle(15)"><span class="tile-lbl">15°</span></button>
+                  <button class="tile"    id="bgl-ta-30" onclick="setBgLayerTileAngle(30)"><span class="tile-lbl">30°</span></button>
+                  <button class="tile"    id="bgl-ta-45" onclick="setBgLayerTileAngle(45)"><span class="tile-lbl">45°</span></button>
+                </div>
+              </div>
+              <div id="bgl-pos-zoom-wrap">
+                <div class="row"><span class="row-lbl">X 위치</span><div class="row-slider" id="sl-bgl-x" data-min="-500" data-max="500" data-val="0" data-fn="setBgLayerPosX(this.value)"><div class="row-slider-fill" style="width:50%"></div><div class="row-slider-thumb" style="left:50%"></div></div><input type="number" class="row-num" id="sn-bgl-x" min="-500" max="500" value="0" oninput="setBgLayerPosX(this.value)"></div>
+                <div class="row"><span class="row-lbl">Y 위치</span><div class="row-slider" id="sl-bgl-y" data-min="-500" data-max="500" data-val="0" data-fn="setBgLayerPosY(this.value)"><div class="row-slider-fill" style="width:50%"></div><div class="row-slider-thumb" style="left:50%"></div></div><input type="number" class="row-num" id="sn-bgl-y" min="-500" max="500" value="0" oninput="setBgLayerPosY(this.value)"></div>
+                <div class="row"><span class="row-lbl">줌</span><div class="row-slider" id="sl-bgl-zoom" data-min="20" data-max="200" data-val="100" data-fn="setBgLayerZoom(this.value)"><div class="row-slider-fill" style="width:44.4%"></div><div class="row-slider-thumb" style="left:44.4%"></div></div><input type="number" class="row-num" id="sn-bgl-zoom" min="20" max="200" value="100" oninput="setBgLayerZoom(this.value)"></div>
+              </div><!-- /bgl-pos-zoom-wrap -->
+            </div><!-- /bgl-upload-panel -->
+
+            <!-- 모눈종이 패널 -->
+            <div id="bgl-grid-panel" style="display:none;">
+              <div class="row" style="margin-bottom:8px;"><span class="row-lbl">격자 크기</span><div class="row-slider" id="sl-bgl-gs" data-min="8" data-max="80" data-val="20" data-fn="setBgLayerGridSize(this.value)"><div class="row-slider-fill" style="width:20%"></div><div class="row-slider-thumb" style="left:20%"></div></div><input type="number" class="row-num" id="sn-bgl-gs" min="8" max="80" value="20" oninput="setBgLayerGridSize(this.value)"></div>
+              <div style="margin-bottom:8px;">
+                <div class="fieldlbl" style="margin-bottom:5px;">기울기</div>
+                <div class="tiles c4">
+                  <button class="tile on" id="bgl-ga-0"  onclick="setBgLayerGridAngle(0)"><span class="tile-lbl">0°</span></button>
+                  <button class="tile"    id="bgl-ga-15" onclick="setBgLayerGridAngle(15)"><span class="tile-lbl">15°</span></button>
+                  <button class="tile"    id="bgl-ga-30" onclick="setBgLayerGridAngle(30)"><span class="tile-lbl">30°</span></button>
+                  <button class="tile"    id="bgl-ga-45" onclick="setBgLayerGridAngle(45)"><span class="tile-lbl">45°</span></button>
+                </div>
+              </div>
+              <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bgl-grid-color-picker',defaultHex:'#D4D4D8',label:'모눈종이 선 색상'})">
+                <span class="cw" id="bgl-grid-color-swatch" style="background:#D4D4D8;">
+                  <input type="color" id="bgl-grid-color-picker" value="#D4D4D8" oninput="setBgLayerGridColor(this.value)">
+                </span>
+                <span class="meta">
+                  <span class="nm">선 색상</span>
+                  <input class="hexedit" id="bgl-grid-color-hex" value="#D4D4D8" spellcheck="false"
+                    oninput="var v=this.value.trim();if(/^#[0-9a-fA-F]{6}$/.test(v)){var p=document.getElementById('bgl-grid-color-picker');if(p)p.value=v;var sw=document.getElementById('bgl-grid-color-swatch');if(sw)sw.style.background=v;setBgLayerGridColor(v);}">
+                </span>
+              </div>
+            </div><!-- /bgl-grid-panel -->
+
+            <!-- 공통: 투명도 -->
+            <div class="row" style="margin-top:10px;"><span class="row-lbl">투명도</span><div class="row-slider" id="sl-bgl-op" data-min="0" data-max="100" data-val="100" data-fn="setBgLayerOpacity(this.value)"><div class="row-slider-fill" style="width:100%"></div><div class="row-slider-thumb" style="left:100%"></div></div><input type="number" class="row-num" id="sn-bgl-op" min="0" max="100" value="100" oninput="setBgLayerOpacity(this.value)"></div>
+
+          </div><!-- /grp-body -->
+        </section>
+
+        <!-- [배경 효과] -->
+        <section class="grp">
+          <div class="grp-head">배경 효과</div>
+          <div class="grp-body">
+            <div class="row">
+              <span class="row-lbl">블러</span>
+              <div class="row-slider" id="bgl-sl-blur" data-min="0" data-max="20" data-val="0" data-fn="setBgLayerBlur(this.value)"><div class="row-slider-fill" style="width:0%"></div><div class="row-slider-thumb" style="left:0%"></div></div>
+              <input type="number" class="row-num" id="bgl-sn-blur" min="0" max="20" value="0" oninput="setBgLayerBlur(+this.value)">
+            </div>
+            <div class="row">
+              <span class="row-lbl">노이즈</span>
+              <div class="row-slider" id="bgl-sl-noise" data-min="0" data-max="100" data-val="0" data-fn="setBgLayerNoise(this.value)"><div class="row-slider-fill" style="width:0%"></div><div class="row-slider-thumb" style="left:0%"></div></div>
+              <input type="number" class="row-num" id="bgl-sn-noise" min="0" max="100" value="0" oninput="setBgLayerNoise(+this.value)">
+            </div>
+          </div>
+        </section>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-bg -->
+
+    <!-- 뷰 B: 블록 옵션 패널 -->
+    <div class="panel-view" id="panel-block">
+      <!-- 컨텍스트 헤더 — 블록 선택 시 accent 배경 -->
+      <div class="ctx fill" id="bp-ctx">
+        <div class="ctx-thumb" id="bp-ctx-thumb">IMG</div>
+        <div class="ctx-meta">
+          <b id="bp-ctx-name">이미지 블록</b>
+        </div>
+        <button class="ctx-x" onclick="deselect()" title="선택 해제">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+        <!-- 이미지 블록 전용 -->
+        <div id="bp-img-opts" style="display:none;">
+          <section class="grp">
+            <div class="grp-head">이미지</div>
+            <div class="grp-body">
+              <div class="upload-box" id="bp-img-upload-box" onclick="if(selKey) triggerImgUpload(selKey)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v12M7 9l5-5 5 5M5 20h14"/>
+                </svg>
+                이미지 업로드
+                <em>또는 드래그&amp;드롭</em>
+              </div>
+              <div class="hint">위치·줌 편집은 블록 위 미니 툴바를 사용하세요</div>
+            </div>
+          </section>
+
+          <!-- 그라디언트 오버레이 -->
+          <section class="grp">
+            <div class="grp-head">
+              그라디언트
+              <button class="hdr-toggle-sw" id="bp-grad-sw" onclick="toggleImgLayer('grad')" style="margin-left:auto;"></button>
+            </div>
+            <div class="grp-body" id="bp-grad-opts" style="display:none;">
+              <!-- 방향 -->
+              <div class="field" style="margin-bottom:13px;">
+                <div class="tiles c4 radio-tiles">
+                  <button class="tile" id="bp-gdir-top" onclick="syncImgProp('gradDir','top')"><span style="font-size:15px;line-height:1;">↑</span><span class="tile-lbl">위</span></button>
+                  <button class="tile on" id="bp-gdir-bot" onclick="syncImgProp('gradDir','bottom')"><span style="font-size:15px;line-height:1;">↓</span><span class="tile-lbl">아래</span></button>
+                  <button class="tile" id="bp-gdir-lft" onclick="syncImgProp('gradDir','left')"><span style="font-size:15px;line-height:1;">←</span><span class="tile-lbl">왼쪽</span></button>
+                  <button class="tile" id="bp-gdir-rgt" onclick="syncImgProp('gradDir','right')"><span style="font-size:15px;line-height:1;">→</span><span class="tile-lbl">오른쪽</span></button>
+                </div>
+              </div>
+              <!-- 그라디언트 막대 + 마커 -->
+              <div class="psg-ramp" id="bp-grad-ramp">
+                <div class="psg-fill" id="bp-grad-fill"></div>
+                <button class="psg-stop sel" id="bp-gstop-0" data-i="0"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z" fill="#000000" stroke="#5B7CE6" stroke-width="2.4" stroke-linejoin="round"/></svg></button>
+                <button class="psg-stop" id="bp-gstop-1" data-i="1"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z" fill="#000000" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/></svg></button>
+              </div>
+              <div class="psg-hint">↔ 마커를 드래그해 위치를 조정하세요</div>
+              <!-- 색·불투명도 에디터 -->
+              <div class="psg-editor">
+                <div class="cpC-chip" style="margin-bottom:9px;" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-gstop-hex',label:'그라디언트 색상'})">
+                  <span class="cw" id="bp-gstop-sw" style="background:rgba(0,0,0,0);"><input type="color" id="bp-gstop-hex" value="#000000" oninput="_onGradStopColorInput(this.value)"></span>
+                  <span class="meta"><span class="nm">색상</span><input class="hexedit" id="bp-gstop-hexedit" value="#000000" spellcheck="false" onchange="_onGradStopHexEdit(this.value)"></span>
+                </div>
+                <div class="row" style="margin-bottom:0;">
+                  <span class="row-lbl">불투명도</span>
+                  <div class="row-slider" id="bp-sl-gstop" data-min="0" data-max="100" data-val="0" data-fn="_onGradStopOpacityInput(this.value)"><div class="row-slider-fill" style="width:0%"></div><div class="row-slider-thumb" style="left:0%"></div></div>
+                  <input type="number" class="row-num" id="bp-sn-gstop" min="0" max="100" value="0" oninput="_onGradStopOpacityInput(+this.value)">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 이미지 효과 -->
+          <section class="grp">
+            <div class="grp-head">이미지 효과</div>
+            <div class="grp-body">
+              <div class="row">
+                <span class="row-lbl">블러</span>
+                <div class="row-slider" id="bp-sl-blur" data-min="0" data-max="20" data-val="0" data-fn="syncImgEffect('blur',this.value)"><div class="row-slider-fill" style="width:0%"></div><div class="row-slider-thumb" style="left:0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-blur" min="0" max="20" value="0" oninput="syncImgEffect('blur',+this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">노이즈</span>
+                <div class="row-slider" id="bp-sl-noise" data-min="0" data-max="100" data-val="0" data-fn="syncImgEffect('noise',this.value)"><div class="row-slider-fill" style="width:0%"></div><div class="row-slider-thumb" style="left:0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-noise" min="0" max="100" value="0" oninput="syncImgEffect('noise',+this.value)">
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 텍스트/제목 블록 전용 -->
+        <div id="bp-txt-opts" style="display:none;">
+          <section class="grp">
+            <div class="grp-head" id="bp-txt-type-lbl">텍스트</div>
+            <div class="grp-body">
+              <div class="hint">텍스트 블록을 더블클릭하면 상단 툴바에서 폰트·서식·정렬·목록을 조정할 수 있습니다.</div>
+              <div class="row">
+                <span class="row-lbl">줄간격</span>
+                <div class="row-slider" id="bp-txt-sl-lh"
+                     data-min="1.0" data-max="2.5" data-val="1.6" data-step="0.1"
+                     data-fn="syncLineHeight(this.value)">
+                  <div class="row-slider-fill" style="width:40.0%"></div>
+                  <div class="row-slider-thumb" style="left:40.0%"></div>
+                </div>
+                <input type="number" class="row-num" id="bp-txt-sn-lh"
+                       min="1.0" max="2.5" step="0.1" value="1.6"
+                       oninput="syncLineHeight(this.value)">
+              </div>
+            </div>
+            <div class="row" style="align-items:flex-start;padding-top:2px;">
+              <span class="row-lbl">정렬</span>
+              <div id="bp-txt-align9" class="align9-grid">
+                <button class="align9-btn" data-h="left"   data-v="top"    title="왼쪽 위"   onclick="syncBlkAlign9('left','top')">  <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="center" data-v="top"    title="가운데 위" onclick="syncBlkAlign9('center','top')"> <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="right"  data-v="top"    title="오른쪽 위" onclick="syncBlkAlign9('right','top')">  <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="left"   data-v="center" title="왼쪽 중앙" onclick="syncBlkAlign9('left','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="center" data-v="center" title="중앙"      onclick="syncBlkAlign9('center','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="right"  data-v="center" title="오른쪽 중앙" onclick="syncBlkAlign9('right','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="left"   data-v="bottom" title="왼쪽 아래" onclick="syncBlkAlign9('left','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="center" data-v="bottom" title="가운데 아래" onclick="syncBlkAlign9('center','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                <button class="align9-btn" data-h="right"  data-v="bottom" title="오른쪽 아래" onclick="syncBlkAlign9('right','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+              </div>
+            </div>
+          </section>
+          <!-- 숨김 참조용 -->
+          <input type="hidden" id="bp-font-size" value="14">
+          <input type="hidden" id="bp-align" value="left">
+        </div>
+
+        <!-- 헤더 블록 전용 -->
+        <!-- 컬러칩 블록 전용 패널 -->
+        <div id="bp-colorchip-opts" style="display:none;">
+
+          <!-- 칩 목록 (F-13 4번: 인라인 → 패널 리스트 편집) -->
+          <section class="grp">
+            <div class="grp-head le-head">
+              <span>칩 목록</span>
+              <span class="le-count" id="bp-cc-list-count">0개</span>
+            </div>
+            <div class="le-hint">색상칩 클릭 → 색상, 행 오른쪽 <b>가</b> 스와치 → 글자색. 행에 마우스를 올리면 나타납니다.</div>
+            <div class="le-list" id="bp-cc-list"></div>
+            <button class="le-add" id="bp-cc-list-add" type="button"><span class="le-plus">+</span> 칩 추가</button>
+          </section>
+
+          <!-- 칩 모양 -->
+          <section class="grp">
+            <div class="grp-head">표시 · 모양</div>
+            <div class="grp-body">
+              <div class="field">
+                <div class="fieldlbl">칩 모양</div>
+                <div class="tiles c3" id="bp-cc-shape-seg">
+                  <button class="tile" data-ccshape="square"><span class="tile-lbl">정사각</span></button>
+                  <button class="tile" data-ccshape="round"><span class="tile-lbl">둥근</span></button>
+                  <button class="tile" data-ccshape="circle"><span class="tile-lbl">원형</span></button>
+                </div>
+              </div>
+              <div class="field">
+                <div class="fieldlbl">정렬</div>
+                <div id="bp-cc-align9" class="align9-grid">
+                  <button class="align9-btn" data-h="left"   data-v="top"    title="왼쪽 위"   onclick="syncBlkAlign9('left','top')">  <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="center" data-v="top"    title="가운데 위" onclick="syncBlkAlign9('center','top')"> <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="right"  data-v="top"    title="오른쪽 위" onclick="syncBlkAlign9('right','top')">  <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="left"   data-v="center" title="왼쪽 중앙" onclick="syncBlkAlign9('left','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="center" data-v="center" title="중앙"      onclick="syncBlkAlign9('center','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="right"  data-v="center" title="오른쪽 중앙" onclick="syncBlkAlign9('right','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="left"   data-v="bottom" title="왼쪽 아래" onclick="syncBlkAlign9('left','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="center" data-v="bottom" title="가운데 아래" onclick="syncBlkAlign9('center','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="right"  data-v="bottom" title="오른쪽 아래" onclick="syncBlkAlign9('right','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                </div>
+              </div>
+              <div class="field">
+                <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-cc-text-color',defaultHex:'#212121',label:'기본 글자색'})">
+                  <span class="cw" id="bp-cc-text-color-swatch2" style="background:#212121"><input type="color" id="bp-cc-text-color" value="#212121" oninput="syncCcTextColor(this.value)"></span>
+                  <span class="meta"><span class="nm">기본 글자색</span><input class="hexedit" id="bp-cc-text-color-hexedit" value="#212121" spellcheck="false" oninput="var v=this.value.trim().replace(/^([^#])/,'#$1');if(/^#[0-9a-fA-F]{6}$/.test(v))syncCcTextColor(v)"></span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 전체 컬러칩 크기·간격 — 시트 내 모든 컬러칩 블록에 공통 적용 -->
+          <section class="grp">
+            <div class="grp-head">전체 크기 · 간격</div>
+            <div class="grp-body">
+              <div class="row">
+                <span class="row-lbl">컬러칩 크기</span>
+                <div class="row-slider" id="bp-cc-sl-size" data-min="60" data-max="160" data-val="100" data-fn="updateCcScale('ccSizeScale', this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-cc-sn-size" min="60" max="160" value="100" oninput="updateCcScale('ccSizeScale', this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">컬러칩 간격</span>
+                <div class="row-slider" id="bp-cc-sl-gap" data-min="60" data-max="160" data-val="100" data-fn="updateCcScale('ccGapScale', this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-cc-sn-gap" min="60" max="160" value="100" oninput="updateCcScale('ccGapScale', this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">글자 크기</span>
+                <div class="row-slider" id="bp-cc-sl-font" data-min="60" data-max="160" data-val="100" data-fn="updateCcScale('ccFontScale', this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-cc-sn-font" min="60" max="160" value="100" oninput="updateCcScale('ccFontScale', this.value)">
+              </div>
+            </div>
+          </section>
+
+        </div><!-- /bp-colorchip-opts -->
+
+        <!-- 항목 블록 전용 패널 -->
+        <div id="bp-item-opts" style="display:none;">
+
+          <div class="tabbar" data-tabs="item">
+            <button class="tab on" type="button" data-tab="content">내용</button>
+            <button class="tab" type="button" data-tab="style">스타일</button>
+          </div>
+
+          <!-- 내용 탭: 항목 목록 (F-13 4번: 인라인 → 패널 리스트 편집) -->
+          <div class="tabpanel on" data-panel="content">
+            <section class="grp">
+              <div class="grp-head le-head">
+                <span>항목 목록</span>
+                <span class="le-count" id="bp-item-list-count">0개</span>
+              </div>
+              <div class="le-hint">데이터 입력은 <b>내용</b> 탭에서, 꾸미기는 <b>스타일</b> 탭에서.</div>
+              <div class="le-list" id="bp-item-list"></div>
+              <button class="le-add" id="bp-item-list-add" type="button"><span class="le-plus">+</span> 항목 추가</button>
+            </section>
+          </div>
+
+          <!-- 스타일 탭: 기존 항목 유형·포인트색·레이아웃·크기간격 설정 -->
+          <div class="tabpanel" data-panel="style">
+
+          <!-- 항목 유형 -->
+          <section class="grp">
+            <div class="grp-head">항목 유형</div>
+            <div class="grp-body">
+              <div class="ps-tiles" id="bp-item-preset-tiles">
+                <!-- M1 버튼식 (기본) -->
+                <div class="ps-tile on" data-ps="pm-chip" onclick="syncItemPreset('pm-chip')">
+                  <div class="ps-thumb">
+                    <div class="tl"><span class="pill"></span><span class="vv"></span></div>
+                    <div class="tl"><span class="pill"></span><span class="vv" style="flex:.7"></span></div>
+                    <div class="tl"><span class="pill"></span><span class="vv" style="flex:.85"></span></div>
+                  </div>
+                  <div class="ps-name">버튼식</div>
+                </div>
+                <!-- M2 기본정렬 -->
+                <div class="ps-tile" data-ps="pm-hair" onclick="syncItemPreset('pm-hair')">
+                  <div class="ps-thumb">
+                    <div class="tl"><span class="kk" style="width:14px"></span><span class="vv"></span></div>
+                    <div class="tl hair"><span class="kk" style="width:18px"></span><span class="vv"></span></div>
+                    <div class="tl hair"><span class="kk" style="width:11px"></span><span class="vv"></span></div>
+                  </div>
+                  <div class="ps-name">기본정렬</div>
+                </div>
+                <!-- M3 콤팩트 -->
+                <div class="ps-tile" data-ps="pm-cap" onclick="syncItemPreset('pm-cap')">
+                  <div class="ps-thumb">
+                    <div style="display:flex;flex-direction:column;gap:2px;margin-bottom:4px;"><div class="tl-cap-k"></div><div class="tl"><span class="vv"></span></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;"><div class="tl-cap-k"></div><div class="tl"><span class="vv" style="width:70%"></span></div></div>
+                  </div>
+                  <div class="ps-name">콤팩트</div>
+                </div>
+                <!-- M4 2열 카드 -->
+                <div class="ps-tile" data-ps="pm-grid" onclick="syncItemPreset('pm-grid')">
+                  <div class="ps-thumb">
+                    <div class="tl" style="align-items:stretch">
+                      <div class="tl-card"><span class="kk" style="width:10px;background:var(--accent)"></span><span class="vv"></span></div>
+                      <div class="tl-card"><span class="kk" style="width:10px;background:var(--accent)"></span><span class="vv"></span></div>
+                    </div>
+                  </div>
+                  <div class="ps-name">2열 카드</div>
+                </div>
+              </div>
+              <!-- 채움/외곽선 토글 (pm-chip 선택 시만) -->
+              <div id="bp-item-chipstyle-row" style="display:none;margin-top:9px;">
+                <div class="fieldlbl">버튼식 스타일</div>
+                <div class="tiles c2" id="bp-item-chipstyle-tiles" style="margin-top:6px;">
+                  <button class="tile on" data-v="fill" onclick="syncItemChipStyle('fill')"><span class="tile-lbl">채움</span></button>
+                  <button class="tile" data-v="outline" onclick="syncItemChipStyle('outline')"><span class="tile-lbl">외곽선</span></button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 버튼식(pm-chip) 전용 — 버튼 폰트색·텍스트크기·라운딩 -->
+          <section class="grp" id="bp-item-btnstyle-row" style="display:none;">
+            <div class="grp-head">버튼 스타일</div>
+            <div class="grp-body">
+              <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-item-btn-color',defaultHex:'#FFFFFF',label:'버튼 폰트색'})">
+                <span class="cw" id="bp-item-btn-color-swatch" style="background:#FFFFFF"><input type="color" id="bp-item-btn-color" value="#FFFFFF" oninput="syncItemBtnColor(this.value)"></span>
+                <span class="meta"><span class="nm">버튼 폰트색</span><input class="hexedit" id="bp-item-btn-color-hexedit" value="#FFFFFF" spellcheck="false" oninput="var v=this.value.trim().replace(/^([^#])/,'#$1');if(/^#[0-9a-fA-F]{6}$/.test(v))syncItemBtnColor(v)"></span>
+              </div>
+              <div class="row" style="margin-top:9px;">
+                <span class="row-lbl">버튼 텍스트 크기</span>
+                <div class="row-slider" id="bp-item-sl-btnfont" data-min="50" data-max="100" data-val="100" data-fn="syncItemBtnFontScale(this.value)"><div class="row-slider-fill" style="width:100.0%"></div><div class="row-slider-thumb" style="left:100.0%"></div></div>
+                <input type="number" class="row-num" id="bp-item-sn-btnfont" min="50" max="100" value="100" oninput="syncItemBtnFontScale(this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">버튼 라운딩</span>
+                <div class="row-slider" id="bp-item-sl-btnradius" data-min="0" data-max="20" data-val="8" data-fn="syncItemBtnRadius(this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-item-sn-btnradius" min="0" max="20" value="8" oninput="syncItemBtnRadius(this.value)">
+              </div>
+            </div>
+          </section>
+
+          <!-- 포인트색 · 글자색 -->
+          <section class="grp">
+            <div class="grp-head">포인트색</div>
+            <div class="grp-body">
+              <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-item-pt-color',defaultHex:'#5B7CE6',label:'포인트색'})">
+                <span class="cw" id="bp-item-pt-swatch" style="background:#5B7CE6"><input type="color" id="bp-item-pt-color" value="#5B7CE6" oninput="syncItemPtColor(this.value)"></span>
+                <span class="meta"><span class="nm">포인트색</span><input class="hexedit" id="bp-item-pt-hexedit" value="#5B7CE6" spellcheck="false" oninput="var v=this.value.trim().replace(/^([^#])/,'#$1');if(/^#[0-9a-fA-F]{6}$/.test(v))syncItemPtColor(v)"></span>
+              </div>
+              <!-- [0707-4] 항목 내용(값) 글자색 — 항목명은 포인트색/버튼 폰트색이 담당 -->
+              <div class="cpC-chip" style="margin-top:9px;" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-item-text-color',defaultHex:'#212121',label:'항목 글자색'})">
+                <span class="cw" id="bp-item-text-swatch" style="background:#212121"><input type="color" id="bp-item-text-color" value="#212121" oninput="syncItemTextColor(this.value)"></span>
+                <span class="meta"><span class="nm">글자색</span><input class="hexedit" id="bp-item-text-hexedit" value="#212121" spellcheck="false" oninput="var v=this.value.trim().replace(/^([^#])/,'#$1');if(/^#[0-9a-fA-F]{6}$/.test(v))syncItemTextColor(v)"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 레이아웃 -->
+          <section class="grp">
+            <div class="grp-head">레이아웃</div>
+            <div class="grp-body">
+              <div class="field">
+                <div class="fieldlbl">방향</div>
+                <div class="tiles c2" id="bp-item-dir-tiles">
+                  <button class="tile on" data-v="h" onclick="syncItemLayout('direction','h')"><span class="tile-lbl">가로형</span></button>
+                  <button class="tile" data-v="v" onclick="syncItemLayout('direction','v')"><span class="tile-lbl">세로형</span></button>
+                </div>
+              </div>
+              <div class="field" id="bp-item-div-field">
+                <div class="fieldlbl">구분선</div>
+                <div class="tiles c2" id="bp-item-div-tiles">
+                  <button class="tile on" data-v="none" onclick="syncItemLayout('divider',false)"><span class="tile-lbl">없음</span></button>
+                  <button class="tile" data-v="line" onclick="syncItemLayout('divider',true)"><span class="tile-lbl">선</span></button>
+                </div>
+              </div>
+              <div class="field">
+                <div class="fieldlbl">정렬</div>
+                <div id="bp-item-align9" class="align9-grid">
+                  <button class="align9-btn" data-h="left"   data-v="top"    title="왼쪽 위"   onclick="syncBlkAlign9('left','top')">  <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="center" data-v="top"    title="가운데 위" onclick="syncBlkAlign9('center','top')"> <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="right"  data-v="top"    title="오른쪽 위" onclick="syncBlkAlign9('right','top')">  <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="left"   data-v="center" title="왼쪽 중앙" onclick="syncBlkAlign9('left','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="center" data-v="center" title="중앙"      onclick="syncBlkAlign9('center','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="right"  data-v="center" title="오른쪽 중앙" onclick="syncBlkAlign9('right','center')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="8"   r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="left"   data-v="bottom" title="왼쪽 아래" onclick="syncBlkAlign9('left','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="center" data-v="bottom" title="가운데 아래" onclick="syncBlkAlign9('center','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8"   cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                  <button class="align9-btn" data-h="right"  data-v="bottom" title="오른쪽 아래" onclick="syncBlkAlign9('right','bottom')"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="11.5" r="1.8" fill="currentColor"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 전체 항목 크기·간격 — 시트 내 모든 항목 블록에 공통 적용 -->
+          <section class="grp">
+            <div class="grp-head">전체 크기 · 간격</div>
+            <div class="grp-body">
+              <div class="row">
+                <span class="row-lbl">항목 크기</span>
+                <div class="row-slider" id="bp-item-sl-size" data-min="60" data-max="160" data-val="100" data-fn="updateItemScale('itemSizeScale', this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-item-sn-size" min="60" max="160" value="100" oninput="updateItemScale('itemSizeScale', this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">항목 간격</span>
+                <div class="row-slider" id="bp-item-sl-gap" data-min="60" data-max="160" data-val="100" data-fn="updateItemScale('itemGapScale', this.value)"><div class="row-slider-fill" style="width:40.0%"></div><div class="row-slider-thumb" style="left:40.0%"></div></div>
+                <input type="number" class="row-num" id="bp-item-sn-gap" min="60" max="160" value="100" oninput="updateItemScale('itemGapScale', this.value)">
+              </div>
+            </div>
+          </section>
+
+          </div><!-- /tabpanel style -->
+
+        </div><!-- /bp-item-opts -->
+
+        <!-- 블록 설정 — 기본(전역 유지)/커스텀 (일반형 블록에서는 숨김 — [0705-추가-6] 후속) -->
+        <section class="grp" id="bp-style-mode-sec">
+          <div class="grp-head">블록 설정</div>
+          <div class="grp-body">
+            <div class="tiles c2">
+              <button class="tile big on" id="bp-style-mode-default" onclick="toggleBlkStyleMode('default')">
+                <span class="tile-lbl">전역 설정 유지</span>
+              </button>
+              <button class="tile big" id="bp-style-mode-custom" onclick="toggleBlkStyleMode('custom')">
+                <span class="tile-lbl">커스텀</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 배경 제거 / 여백 제거 — C-1: 전역 설정 커스텀 토글과 무관하게 항상 노출
+             (컬러칩 블록은 의도적으로 opacity/shadow가 0이라 자동으로 커스텀 판정되어
+             전역 유지 상태에서도 매번 커스텀 패널을 펼쳐야 했던 불편 해소)
+             일반형 블록에서는 숨김 — [0705-추가-6] 후속 -->
+        <section class="grp" id="bp-quick-tiles-sec">
+          <div class="grp-body">
+            <div class="field">
+              <div class="tiles c2">
+                <button class="tile big" id="bp-bg-remove-tile" onclick="toggleBgRemove()">
+                  <div class="tile-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17" stroke-width="1.2"/></svg></div>
+                  <span class="tile-lbl">배경 제거</span><span class="tile-sub">투명하게</span>
+                </button>
+                <button class="tile big" id="bp-pad-remove-tile" onclick="togglePadRemove()">
+                  <div class="tile-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></div>
+                  <span class="tile-lbl">여백 제거</span><span class="tile-sub">딱 맞게</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="grp" id="bp-common-grp">
+          <div class="grp-body">
+
+            <div class="field">
+              <div class="fieldlbl">라운딩</div>
+              <div class="tiles c4" id="bp-radius-tiles">
+                <button class="tile" onclick="syncBlkRadius(0)"><div class="tile-ico"><div class="prev r0"></div></div><span class="tile-lbl">각짐</span></button>
+                <button class="tile" onclick="syncBlkRadius(8)"><div class="tile-ico"><div class="prev r1"></div></div><span class="tile-lbl">둥글게</span></button>
+                <button class="tile" onclick="syncBlkRadius(16)"><div class="tile-ico"><div class="prev r2"></div></div><span class="tile-lbl">더둥글게</span></button>
+                <button class="tile" onclick="syncBlkRadius(999)"><div class="tile-ico"><div class="prev r3"></div></div><span class="tile-lbl">원형</span></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="fieldlbl">그림자</div>
+              <div class="tiles c3" id="bp-shadow-tiles">
+                <button class="tile" onclick="syncBlkShadow(0)"><div class="tile-ico"><div class="prev sh0"></div></div><span class="tile-lbl">없음</span></button>
+                <button class="tile" onclick="syncBlkShadow(1)"><div class="tile-ico"><div class="prev sh1"></div></div><span class="tile-lbl">약</span></button>
+                <button class="tile" onclick="syncBlkShadow(2)"><div class="tile-ico"><div class="prev sh2"></div></div><span class="tile-lbl">강</span></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="fieldlbl">외곽선</div>
+              <div class="tiles c3" id="bp-stroke-tiles">
+                <button class="tile" onclick="syncBlkStroke(0)"><div class="tile-ico"><div class="prev st0"></div></div><span class="tile-lbl">없음</span></button>
+                <button class="tile" onclick="syncBlkStroke(1)"><div class="tile-ico"><div class="prev st1"></div></div><span class="tile-lbl">약</span></button>
+                <button class="tile" onclick="syncBlkStroke(2)"><div class="tile-ico"><div class="prev st2"></div></div><span class="tile-lbl">강</span></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-stroke-color',defaultHex:'#1C1C20',label:'외곽선 색상'})">
+                <span class="cw" id="bp-stroke-color-swatch" style="background:#1C1C20"><input type="color" id="bp-stroke-color" value="#1C1C20" oninput="syncStrokeColor(this.value)"></span>
+                <span class="meta"><span class="nm">외곽선 색상</span><input class="hexedit" id="bp-stroke-color-hexedit" value="#1C1C20" spellcheck="false" oninput="var v=this.value.trim().replace(/^([^#])/,'#$1');if(/^#[0-9a-fA-F]{6}$/.test(v))syncStrokeColor(v)"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="cpC-chip" onclick="if(event.target.tagName!=='INPUT')gmOpenColorPicker(this,{pickerId:'bp-bg-color',defaultHex:'#ffffff',label:'배경색'})">
+                <span class="cw" id="bp-color-swatch" style="background:#ffffff"><input type="color" id="bp-bg-color" value="#ffffff" oninput="syncBgColor(this.value)"></span>
+                <span class="meta"><span class="nm">배경색</span><input class="hexedit" id="bp-color-hexedit" value="#FFFFFF" spellcheck="false" oninput="var v=this.value.trim().replace(/^([^#])/,'#$1');if(/^#[0-9a-fA-F]{6}$/.test(v))syncBgColor(v)"></span>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 세부 조정 (접힘) — 슬라이더 세밀 조정 -->
+        <div class="adv" id="bp-adv">
+          <button class="adv-head" onclick="toggleBpAdv()">
+            <span class="adv-gear"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+            세부 조정
+            <span class="adv-caret"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="adv-body" id="bp-adv-body" style="display:none;">
+            <div class="adv-inner">
+              <div class="row">
+                <span class="row-lbl">라운딩</span>
+                <div class="row-slider" id="bp-sl-radius" data-min="0" data-max="32" data-val="5" data-fn="syncSlider('bp-radius',this.value)"><div class="row-slider-fill" style="width:15.6%"></div><div class="row-slider-thumb" style="left:15.6%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-radius" min="0" max="32" value="5" oninput="syncSlider('bp-radius',this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">그림자</span>
+                <div class="row-slider" id="bp-sl-shadow" data-min="0" data-max="20" data-val="0" data-fn="syncSlider('bp-shadow',this.value)"><div class="row-slider-fill" style="width:0.0%"></div><div class="row-slider-thumb" style="left:0.0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-shadow" min="0" max="20" value="0" oninput="syncSlider('bp-shadow',this.value)">
+              </div>
+              <div class="row">
+                <span class="row-lbl">투명도</span>
+                <div class="row-slider" id="bp-sl-opacity" data-min="0" data-max="100" data-val="100" data-fn="syncSlider('bp-opacity',this.value)"><div class="row-slider-fill" style="width:100.0%"></div><div class="row-slider-thumb" style="left:100.0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-opacity" min="0" max="100" value="100" oninput="syncSlider('bp-opacity',this.value)">
+              </div>
+              <div class="row" id="bp-padv-row">
+                <span class="row-lbl">패딩</span>
+                <div class="row-slider" id="bp-sl-padv" data-min="0" data-max="40" data-val="8" data-fn="syncPadV(this.value)"><div class="row-slider-fill" style="width:20.0%"></div><div class="row-slider-thumb" style="left:20.0%"></div></div>
+                <input type="number" class="row-num" id="bp-sn-padv" min="0" max="40" value="8" oninput="syncPadV(this.value)">
+              </div>
+              <div id="bp-padv-auto-row" style="padding:0 0 4px 0;display:none;">
+                <button class="panel-back" style="font-size:9px;padding:3px 8px;margin:0;" onclick="resetPadV()">↺ 패딩 자동으로</button>
+              </div>
+              <button id="bp-style-reset" class="adv-reset" onclick="resetBlkStyle()">↺ 스타일 초기화</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 복제·삭제 — 모든 블록 공통, 맨 마지막 -->
+        <div class="divider" id="bp-action-divider"></div>
+        <div class="p-dock" id="bp-action-dock">
+          <button onclick="duplicateSelBlk()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>
+            </svg>
+            복제
+          </button>
+          <button class="warn" onclick="deleteSelBlk()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/>
+            </svg>
+            삭제
+          </button>
+        </div>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-block -->
+
+    <!-- 뷰 E: 스티커 패널 -->
+    <div class="panel-view" id="panel-sticker">
+      <div class="sp-head">
+        <div class="sp-head-title">
+          <div class="panel-badge">S</div>
+          스티커
+        </div>
+        <div class="panel-sub">이미지 자유배치 기능</div>
+      </div>
+
+      <div class="panel-body">
+
+        <!-- 이미지 섹션 -->
+        <section class="grp">
+          <div class="grp-head">스티커 <span class="gh-count" id="sp-grp-img-count">0</span></div>
+          <div class="grp-body">
+            <label class="sp-drop" for="sticker-img-input">
+              <div class="dz-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              </div>
+              <div class="dz-main">이미지 업로드</div>
+              <div class="dz-sub">클릭 또는 파일을 드래그</div>
+            </label>
+            <input type="file" accept="image/*" id="sticker-img-input" style="display:none;" multiple onchange="uploadStickerImages(this)">
+            <div class="sticker-library-grid" id="sticker-library-grid">
+              <div class="sp-lib-empty">업로드한 이미지가 없어요</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 경계 설정 -->
+        <section class="grp">
+          <div class="grp-head">위치 설정</div>
+          <div class="grp-body">
+            <div class="png-toggle-row">
+              <span class="png-toggle-label">캔버스 밖 배치 허용</span>
+              <button class="png-sw" id="sticker-overflow-sw" onclick="toggleStickerOverflow()" title="이미지를 캔버스 경계 밖으로 이동할 수 있게 합니다"></button>
+            </div>
+          </div>
+        </section>
+
+
+        <button class="sp-clear" onclick="clearAllStickers()">✕ 캔버스 스티커 전체 삭제</button>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel-sticker -->
+
+    </div><!-- /leftpanel-scroll -->
+  </div><!-- /leftpanel -->
+
+  <!-- 캔버스 영역 -->
+  <div class="canvas-area" id="canvas-area" onclick="handleCanvasClick(event)">
+
+    <!-- ── 텍스트 서식 플로팅 툴바 ── -->
+    <div class="floating-bar" id="txt-format-bar">
+      <!-- 글꼴 (커스텀 드롭다운) -->
+      <div class="tfb-group tfb-pop-wrap">
+        <button class="tfb-pop-btn" id="tfb-font-btn" onclick="tfbOpenPop('tfb-font-pop')">
+          <span id="tfb-font-name">Pretendard</span><span class="tfb-caret">▾</span>
+          <span class="tfb-tip">글꼴</span>
+        </button>
+      </div>
+
+      <!-- 크기 (프리셋 드롭다운 + 스크럽 위젯) -->
+      <div class="tfb-group tfb-pop-wrap">
+        <button class="tfb-pop-btn" id="tfb-preset-btn" onclick="tfbOpenPop('tfb-preset-pop')">
+          <span id="tfb-preset-name">본문</span><span class="tfb-caret">▾</span>
+          <span class="tfb-tip">텍스트 종류</span>
+        </button>
+        <div class="tfb-stepper" id="tfb-size-stepper">
+          <button class="tfb-step-btn" id="tfb-size-minus" onclick="tfbStepSize(-1)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button class="tfb-step-num" id="tfb-size-num" onclick="tfbEditSizeStart()">
+            <span id="tfb-scrub-val">13</span>
+          </button>
+          <button class="tfb-step-btn" id="tfb-size-plus" onclick="tfbStepSize(1)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><line x1="12" y1="5" x2="12" y2="19"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="tfb-sep"></div>
+
+      <!-- B / I / U -->
+      <div class="tfb-group">
+        <button class="tfb-btn" id="tfb-bold" onclick="tfbToggle('bold')">
+          <strong style="font-size:13px;">B</strong>
+          <span class="tfb-tip">굵게 (Ctrl+B)</span>
+        </button>
+        <button class="tfb-btn" id="tfb-italic" onclick="tfbToggle('italic')">
+          <em style="font-size:13px; font-family:Georgia,serif;">I</em>
+          <span class="tfb-tip">기울임 (Ctrl+I)</span>
+        </button>
+        <button class="tfb-btn" id="tfb-underline" onclick="tfbToggle('underline')">
+          <span style="text-decoration:underline; font-size:12px;">U</span>
+          <span class="tfb-tip">밑줄 (Ctrl+U)</span>
+        </button>
+      </div>
+
+      <div class="tfb-sep"></div>
+
+      <!-- 글자색 · 형광펜 · 외곽선 (공용 컬러피커 gmOpenColorPicker 공유) -->
+      <div class="tfb-group" id="tfb-color-group">
+        <button class="tfb-color-btn" id="tfb-color-btn" onclick="tfbOpenFontColorCP(this)">
+          <span class="tfb-color-btn-label">A</span>
+          <div class="tfb-color-underline" id="tfb-color-underline" style="background:#212121;"></div>
+          <span class="tfb-tip">글자색</span>
+        </button>
+        <button class="tfb-hl-btn" id="tfb-hl-btn" onclick="tfbOpenHighlightCP(this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          <div class="tfb-color-underline" id="tfb-hl-underline" style="background:#E0E0E0;"></div>
+          <span class="tfb-tip">형광펜</span>
+        </button>
+        <button class="tfb-out-btn" id="tfb-out-btn" onclick="tfbOpenOutlineCP(this)">
+          <span class="tfb-out-a">A</span>
+          <div class="tfb-color-underline" id="tfb-ts-color-underline" style="background:#888888;"></div>
+          <span class="tfb-tip">글자 외곽선</span>
+        </button>
+      </div>
+
+      <div class="tfb-sep"></div>
+
+      <!-- 정렬 split버튼 (아이콘=순환, 캐럿=목록) -->
+      <div class="tfb-group tfb-pop-wrap align-wrap">
+        <button class="tfb-btn align-cycle" onclick="tfbCycleAlign()">
+          <svg id="tfb-align-cur-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H3"/><path d="M17 18H3"/><path d="M21 6H3"/></svg>
+          <span class="tfb-tip">정렬 (클릭으로 순환)</span>
+        </button>
+        <button class="align-caret" id="tfb-align-caret" onclick="tfbOpenPop('tfb-align-pop')">
+          <span class="tfb-caret">▾</span>
+          <span class="tfb-tip">정렬 목록</span>
+        </button>
+      </div>
+
+      <div class="tfb-sep"></div>
+
+      <!-- 목록 split버튼 (아이콘=순환, 캐럿=목록) -->
+      <div class="tfb-group tfb-pop-wrap align-wrap">
+        <button class="tfb-btn list-cycle" onclick="tfbCycleList()">
+          <svg id="tfb-list-cur-svg" width="16" height="13" viewBox="0 0 22 18" fill="none">
+            <circle cx="3" cy="6.5" r="2.2" fill="#3A3A3A"/>
+            <line x1="7.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="3" cy="13" r="2.2" fill="#3A3A3A"/>
+            <line x1="7.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="tfb-tip">목록 (클릭으로 순환)</span>
+        </button>
+        <button class="align-caret" id="tfb-list-caret" onclick="tfbOpenPop('tfb-list-pop')">
+          <span class="tfb-caret">▾</span>
+          <span class="tfb-tip">목록 종류</span>
+        </button>
+      </div>
+
+      <div class="tfb-sep"></div>
+
+      <!-- 초기화 -->
+      <div class="tfb-group">
+        <button class="tfb-reset-btn" onclick="tfbReset()">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3 8a5 5 0 1 0 1.5-3.5" stroke="#B0AADB" stroke-width="1.5" stroke-linecap="round"/><polyline points="1,4 3,8 7,6" stroke="#B0AADB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          초기화
+          <span class="tfb-tip">블록 기본값으로 되돌리기</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── 그룹 pill bar (design_handoff_gridmaker_ui ③) — 그룹 선택 시 상단 고정 표시 ── -->
+    <div class="floating-bar grp-pillbar" id="grp-toolbar">
+      <button class="gpb-btn" onclick="gpbDuplicate()" title="그룹 복사">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        복사
+      </button>
+      <button class="gpb-btn" onclick="gpbFlip()" title="좌우 반전">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg>
+        반전
+      </button>
+      <span class="gpb-sep"></span>
+      <div class="gpb-seg" id="gpb-seg-h">
+        <button class="gpb-seg-cell" title="좌 정렬" onclick="gpbAlign('left', this)"><span class="gpb-sq gpb-al-left"><i></i></span></button>
+        <button class="gpb-seg-cell" title="수평 중앙 정렬" onclick="gpbAlign('center-h', this)"><span class="gpb-sq gpb-al-ch"><i></i></span></button>
+        <button class="gpb-seg-cell" title="우 정렬" onclick="gpbAlign('right', this)"><span class="gpb-sq gpb-al-right"><i></i></span></button>
+      </div>
+      <div class="gpb-seg" id="gpb-seg-v">
+        <button class="gpb-seg-cell" title="상 정렬" onclick="gpbAlign('top', this)"><span class="gpb-sq gpb-al-top"><i></i></span></button>
+        <button class="gpb-seg-cell" title="수직 중앙 정렬" onclick="gpbAlign('center-v', this)"><span class="gpb-sq gpb-al-cv"><i></i></span></button>
+        <button class="gpb-seg-cell" title="하 정렬" onclick="gpbAlign('bottom', this)"><span class="gpb-sq gpb-al-bottom"><i></i></span></button>
+      </div>
+      <span class="gpb-sep"></span>
+      <button class="gpb-btn gpb-dist" id="gpb-dist-h" title="가로 균등 분배" onclick="gpbDistribute('distribute-h', this)">
+        <span class="gpb-bars-h"><i></i><i></i><i></i></span>
+        가로
+      </button>
+      <button class="gpb-btn gpb-dist" id="gpb-dist-v" title="세로 균등 분배" onclick="gpbDistribute('distribute-v', this)">
+        <span class="gpb-bars-v"><i></i><i></i><i></i></span>
+        세로
+      </button>
+      <span class="gpb-sep"></span>
+      <button class="gpb-btn gpb-del" onclick="gpbUngroup()" title="그룹 해제">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="6" x="5" y="4" rx="1"/><rect width="8" height="6" x="11" y="14" rx="1"/></svg>
+        해제
+      </button>
+    </div>
+
+  <!-- 줌/팬 stage — transform 여기에 적용 -->
+  <div class="canvas-stage" id="canvas-stage">
+
+    <div class="canvas-inner" id="canvas-inner">
+      <div class="sheet" id="sheet">
+        <div class="sheet-header-slot" id="hdr-top-slot"></div>
+        <div class="sheet-pad" id="sheet-pad"></div>
+        <div class="sheet-header-slot" id="hdr-bot-slot"></div>
+        <!-- 스티커 레이어 -->
+        <div id="sticker-layer">
+          <!-- 플로팅 정렬 툴바 -->
+          <div id="sticker-float-bar">
+            <!-- 행1: 수평/수직 칩 그룹 -->
+            <div class="ft-row">
+              <div class="ft-chip">
+                <div class="ft-chip-label">수평</div>
+                <div class="ft-chip-btns">
+                  <button class="ft-btn" onclick="alignStickers('left')" title="왼쪽 정렬"><svg viewBox="0 0 24 24" fill="none"><line x1="3.5" y1="3" x2="3.5" y2="21" stroke="#5B7CE6" stroke-width="1.8" stroke-linecap="round"/><rect x="6" y="6.5" width="13" height="3.6" rx="1.2" fill="currentColor"/><rect x="6" y="13.9" width="8" height="3.6" rx="1.2" fill="currentColor"/></svg></button>
+                  <button class="ft-btn" onclick="alignStickers('center-h')" title="가로 가운데"><svg viewBox="0 0 24 24" fill="none"><line x1="12" y1="3" x2="12" y2="21" stroke="#5B7CE6" stroke-width="1.8" stroke-linecap="round"/><rect x="4.5" y="6.5" width="15" height="3.6" rx="1.2" fill="currentColor"/><rect x="7.5" y="13.9" width="9" height="3.6" rx="1.2" fill="currentColor"/></svg></button>
+                  <button class="ft-btn" onclick="alignStickers('right')" title="오른쪽 정렬"><svg viewBox="0 0 24 24" fill="none"><line x1="20.5" y1="3" x2="20.5" y2="21" stroke="#5B7CE6" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="6.5" width="13" height="3.6" rx="1.2" fill="currentColor"/><rect x="10" y="13.9" width="8" height="3.6" rx="1.2" fill="currentColor"/></svg></button>
+                </div>
+              </div>
+              <div class="ft-chip">
+                <div class="ft-chip-label">수직</div>
+                <div class="ft-chip-btns">
+                  <button class="ft-btn" onclick="alignStickers('top')" title="위 정렬"><svg viewBox="0 0 24 24" fill="none"><line x1="3" y1="3.5" x2="21" y2="3.5" stroke="#5B7CE6" stroke-width="1.8" stroke-linecap="round"/><rect x="6.4" y="6" width="3.6" height="13" rx="1.2" fill="currentColor"/><rect x="13.9" y="6" width="3.6" height="8" rx="1.2" fill="currentColor"/></svg></button>
+                  <button class="ft-btn" onclick="alignStickers('center-v')" title="세로 가운데"><svg viewBox="0 0 24 24" fill="none"><line x1="3" y1="12" x2="21" y2="12" stroke="#5B7CE6" stroke-width="1.8" stroke-linecap="round"/><rect x="6.4" y="4.5" width="3.6" height="15" rx="1.2" fill="currentColor"/><rect x="13.9" y="7.5" width="3.6" height="9" rx="1.2" fill="currentColor"/></svg></button>
+                  <button class="ft-btn" onclick="alignStickers('bottom')" title="아래 정렬"><svg viewBox="0 0 24 24" fill="none"><line x1="3" y1="20.5" x2="21" y2="20.5" stroke="#5B7CE6" stroke-width="1.8" stroke-linecap="round"/><rect x="6.4" y="5" width="3.6" height="13" rx="1.2" fill="currentColor"/><rect x="13.9" y="10" width="3.6" height="8" rx="1.2" fill="currentColor"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <!-- 행2: 분배 버튼 -->
+            <div class="ft-dist-row" id="ft-dist-row">
+              <button class="ft-dist-btn inactive" id="ft-dist-h" onclick="alignStickers('distribute-h')" title="가로 균등 분배"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="6" width="3.4" height="12" rx="1"/><rect x="10.3" y="6" width="3.4" height="12" rx="1"/><rect x="17.6" y="6" width="3.4" height="12" rx="1"/></svg>가로 균등</button>
+              <button class="ft-dist-btn inactive" id="ft-dist-v" onclick="alignStickers('distribute-v')" title="세로 균등 분배"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="3" width="12" height="3.4" rx="1"/><rect x="6" y="10.3" width="12" height="3.4" rx="1"/><rect x="6" y="17.6" width="12" height="3.4" rx="1"/></svg>세로 균등</button>
+            </div>
+            <div class="ft-pointer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /canvas-stage -->
+  </div><!-- /canvas-area -->
+
+</div><!-- /app-body -->
+
+<!-- 우하단 통합 pill -->
+<div class="float-bottom-right">
+  <div class="float-pill" id="float-pill">
+    <!-- 줌 축소 -->
+    <button onclick="zoomCanvas(-0.1)" title="축소">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+    </button>
+    <!-- 줌 수치 -->
+    <span class="zoom-num" id="zoom-num" onclick="resetCamera()" title="클릭하여 100%로">100%</span>
+    <!-- 줌 확대 -->
+    <button onclick="zoomCanvas(0.1)" title="확대">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <!-- 원본보기 -->
+    <button class="zoom-reset-btn" onclick="resetCamera()" title="원본 크기로">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- 슬롯 모달 — 시트메이커 구조 동일 -->
+<div class="slot-modal-backdrop" id="slot-modal-backdrop" onclick="handleBackdropClick(event)">
+  <div class="slot-modal">
+    <div class="slot-modal-header">
+      <div class="slot-modal-title">
+        <div class="slot-modal-title-badge">SL</div>
+        <span>저장 / 불러오기</span>
+      </div>
+      <button class="slot-modal-close" onclick="closeSlotModal()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="3" x2="13" y2="13"/>
+          <line x1="13" y1="3" x2="3" y2="13"/>
+        </svg>
+      </button>
+    </div>
+    <div class="slot-modal-body">
+      <div class="slot-section-pad">
+        <div class="slot-section-label">슬롯<span class="sub">레이아웃 임시 보관</span></div>
+        <div class="slot-list" id="slot-list"></div>
+      </div>
+      <div class="slot-section-pad">
+        <div class="slot-section-label">파일 저장<span class="sub">이미지 포함 JSON</span></div>
+        <div class="backup-grid">
+          <button class="slot-tile-btn" onclick="doExportNow()">
+            <span class="slot-tile-ic">
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10V13h10v-3"/><path d="M8 3v8M5 6l3-3 3 3"/>
+              </svg>
+            </span>
+            <span class="slot-tile-lbl">내보내기</span>
+            <span class="slot-tile-sub">현재 작업 저장</span>
+          </button>
+          <button class="slot-tile-btn" onclick="openImportModal()">
+            <span class="slot-tile-ic">
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6z"/>
+                <path d="M9 2v4h4"/><path d="M8 8v4M5 10l3 3 3-3"/>
+              </svg>
+            </span>
+            <span class="slot-tile-lbl">불러오기</span>
+            <span class="slot-tile-sub">JSON 파일</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="slot-footer">
+      <span class="slot-footer-hint" id="slot-footer-hint"></span>
+      <button class="slot-reset-btn" onclick="resetAll()">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8a5 5 0 1 0 1-3"/>
+          <polyline points="1 2 3 8 9 6"/>
+        </svg>
+        모두 초기화
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- JSON 불러오기 모달 -->
+<div class="import-modal-backdrop" id="import-backdrop" onclick="handleImportBackdrop(event)">
+  <div class="import-modal">
+    <div class="import-modal-header">
+      <span class="import-modal-title">JSON 불러오기</span>
+      <button class="slot-modal-close" onclick="closeImportModal()">✕</button>
+    </div>
+    <div class="import-modal-body">
+      <div id="import-file-area" style="margin-bottom:10px;"></div>
+      <div class="import-warn-banner" id="import-warn-banner">⚠ 기존 슬롯에 덮어쓰기됩니다</div>
+      <div id="import-section-slots" style="display:none;">
+        <div class="import-section-label">슬롯 배치 선택</div>
+        <div id="import-pick-list"></div>
+      </div>
+    </div>
+    <div class="import-modal-footer">
+      <button class="import-confirm-btn" onclick="doImport()">불러오기 완료</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="json-file-input" accept=".json" style="display:none" onchange="handleJsonFile(event)">
+
+<!-- 슬롯 삭제 확인 모달 -->
+<div class="delete-modal-backdrop" id="delete-backdrop">
+  <div class="delete-modal">
+    <div class="delete-modal-title" id="delete-title">슬롯을 삭제할까요?</div>
+    <div class="delete-modal-btns">
+      <button class="delete-cancel-btn" onclick="closeDeleteModal()">취소</button>
+      <button class="delete-confirm-btn" id="delete-confirm-btn">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 슬롯 툴팁 / 토스트 -->
+<div id="slot-tooltip"></div>
+<div id="slot-toast"></div>
+
+<!-- ══════════════════════════════════════
+     사용 가이드 시스템
+══════════════════════════════════════════ -->
+
+<!-- 탭 힌트 배너: 세션54에서 폐지(사용자 결정 2026-07-09) -->
+
+<!-- 투어 오버레이 -->
+<div id="gm-tour-overlay">
+  <div id="gm-tour-highlight" class="hidden"></div>
+  <div id="gm-tour-card" class="hidden">
+    <button class="gm-tour-close" onclick="_gmTourClose()">✕</button>
+    <!-- 환영(intro) 화면 브랜드 심볼 — 스텝 카드와 마크업을 공유하므로 .intro에서만 노출 -->
+    <div class="gm-tour-rock-art gm-tour-intro-art">
+      <svg width="110" height="100" viewBox="0 0 76 70" role="img" aria-label="DDS GRID 심볼">
+        <g class="gm-tour-rock">
+          <g transform="rotate(-6 38 35)">
+            <path class="gm-tour-rock-body" d="M26 12 L48 8 L64 24 L58 52 L30 58 L12 38 Z" fill="#7E9BEE" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>
+            <path d="M26 12 L48 8 L40 28 L12 38 Z" fill="#A9BDF2"/>
+            <path d="M48 8 L64 24 L40 28 Z" fill="#8FA8EE"/>
+            <path d="M40 28 L58 52 L30 58 L12 38 Z" fill="#6B8AE8"/>
+          </g>
+        </g>
+        <path class="gm-tour-spark a" d="M68 40 L69.6 44 L73.6 45.6 L69.6 47.2 L68 51.2 L66.4 47.2 L62.4 45.6 L66.4 44 Z" fill="#5B7CE6"/>
+        <path class="gm-tour-spark b" d="M6 10 L7.2 13 L10.2 14.2 L7.2 15.4 L6 18.4 L4.8 15.4 L1.8 14.2 L4.8 13 Z" fill="#A9BDF2"/>
+      </svg>
+    </div>
+    <div class="gm-tour-step-row">
+      <div class="gm-tour-step-badge"><span id="gm-tour-step-num">1</span></div>
+      <span class="gm-tour-step-of" id="gm-tour-step-of">/ 5</span>
+    </div>
+    <div class="gm-tour-title" id="gm-tour-title"></div>
+    <div class="gm-tour-desc" id="gm-tour-desc"></div>
+    <div class="gm-tour-panels hidden" id="gm-tour-panels"></div>
+    <div class="gm-tour-footer">
+      <div id="gm-tour-dots"></div>
+      <div class="gm-tour-nav">
+        <button class="gm-tour-btn gm-tour-btn-prev" id="gm-tour-btn-prev" onclick="_gmTourPrev()">← 이전</button>
+        <button class="gm-tour-btn gm-tour-btn-next" id="gm-tour-btn-next" onclick="_gmTourNext()">다음 →</button>
+      </div>
+    </div>
+  </div>
+  <div id="gm-tour-done" class="hidden">
+    <button class="gm-tour-close" onclick="_gmTourClose()">✕</button>
+    <div class="gm-tour-done-inner">
+      <!-- 환영 화면과 동일한 브랜드 심볼 (세션55) -->
+      <div class="gm-tour-rock-art">
+        <svg width="110" height="100" viewBox="0 0 76 70" role="img" aria-label="DDS GRID 심볼">
+          <g class="gm-tour-rock">
+            <g transform="rotate(-6 38 35)">
+              <path class="gm-tour-rock-body" d="M26 12 L48 8 L64 24 L58 52 L30 58 L12 38 Z" fill="#7E9BEE" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>
+              <path d="M26 12 L48 8 L40 28 L12 38 Z" fill="#A9BDF2"/>
+              <path d="M48 8 L64 24 L40 28 Z" fill="#8FA8EE"/>
+              <path d="M40 28 L58 52 L30 58 L12 38 Z" fill="#6B8AE8"/>
+            </g>
+          </g>
+          <path class="gm-tour-spark a" d="M68 40 L69.6 44 L73.6 45.6 L69.6 47.2 L68 51.2 L66.4 47.2 L62.4 45.6 L66.4 44 Z" fill="#5B7CE6"/>
+          <path class="gm-tour-spark b" d="M6 10 L7.2 13 L10.2 14.2 L7.2 15.4 L6 18.4 L4.8 15.4 L1.8 14.2 L4.8 13 Z" fill="#A9BDF2"/>
+        </svg>
+      </div>
+      <div class="gm-tour-done-title">PC · 크롬 사용 권장</div>
+      <div class="gm-tour-done-desc">· 일부 환경에서는 기능이 제한될 수 있습니다.<br>· 단축키 목록은 왼쪽 위 ? 버튼을 클릭해주세요.<br>버그 제보란을 통해 제보 주시면 개선에 큰 도움이 됩니다.</div>
+      <div class="gm-tour-done-note">⚠ 입력 중 영문이 한글로 변경되지 않을 경우, 브라우저 외부 영역을 클릭하거나 한글을 복사/붙여넣기하면 해결됩니다.</div>
+      <button class="gm-tour-done-btn" onclick="_gmTourClose()">DDS GRID 시작하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ? 드로어 -->
+<div id="gm-drawer">
+  <div class="gm-drawer-hd">
+    <div class="gm-drawer-hd-badge">?</div>
+    <div class="gm-drawer-hd-title">사용 가이드</div>
+    <button class="gm-drawer-hd-tour" onclick="_gmDrawerReplayTour()">투어 ▶</button>
+    <button class="gm-drawer-hd-close" onclick="_gmDrawerClose()">✕</button>
+  </div>
+  <!-- 패널 설명 — 타일 폐지, 줄글 목록 (guide.js GM_PANELS가 단일 출처) -->
+  <div class="gm-drawer-section">
+    <div class="gm-panel-list" id="gm-panel-list"></div>
+  </div>
+  <div class="gm-drawer-sep"></div>
+  <div class="gm-drawer-section">
+    <div class="gm-drawer-section-title">단축키</div>
+    <div class="gm-sc-note">Mac에서는 Ctrl 대신 ⌘(Command)로 동작합니다.</div>
+    <div id="gm-sc-body"></div>
+  </div>
+</div>
+
+<!-- 버그 제보 드로어 (우측 슬라이드) -->
+<div id="bug-report-drawer">
+  <div class="brd-header">
+    <div class="brd-header-left">
+      <div class="brd-icon-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
+      </div>
+      <div>
+        <div class="brd-title">버그 제보</div>
+        <div class="brd-subtitle">버그 및 개선점을 작성해주세요</div>
+      </div>
+    </div>
+    <button class="brd-close-btn" onclick="_gmBugReportClose()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- Honeypot (봇 함정) — 사람 눈에 안 보이고 봇만 채움 -->
+  <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+    <input type="text" id="br-honeypot" name="website" tabindex="-1" autocomplete="off">
+  </div>
+
+  <div class="brd-body">
+    <!-- 섹션 1: 사용 환경 -->
+    <div class="brd-section">
+      <div class="brd-section-label"><span class="brd-bar"></span>사용 환경<span class="brd-req">*</span></div>
+      <div class="brd-env-grid">
+        <div>
+          <div class="brd-field-label">운영체제</div>
+          <div class="brd-select-wrap">
+            <select id="br-os" class="brd-field" onchange="_gmBugReportOnOsChange()">
+              <option value="" disabled selected>선택</option>
+              <option value="Windows">Windows</option>
+              <option value="macOS">macOS</option>
+              <option value="기타">기타 (직접 입력)</option>
+            </select>
+            <span class="brd-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </div>
+        </div>
+        <div>
+          <div class="brd-field-label">브라우저</div>
+          <div class="brd-select-wrap">
+            <select id="br-browser" class="brd-field" onchange="_gmBugReportOnBrowserChange()">
+              <option value="" disabled selected>선택</option>
+              <option value="Chrome">Chrome</option>
+              <option value="Safari">Safari</option>
+              <option value="Edge">Edge</option>
+              <option value="Firefox">Firefox</option>
+              <option value="기타">기타 (직접 입력)</option>
+            </select>
+            <span class="brd-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <input id="br-os-other" class="brd-field brd-other-input" style="display:none" placeholder="운영체제를 입력해 주세요 (예: Ubuntu 22.04)">
+      <input id="br-browser-other" class="brd-field brd-other-input" style="display:none" placeholder="브라우저를 입력해 주세요 (예: Whale, Opera)">
+      <div id="br-err-env" class="brd-error" style="display:none"></div>
+    </div>
+
+    <!-- 섹션 2: 버그 발생 위치 -->
+    <div class="brd-section">
+      <div class="brd-section-label"><span class="brd-bar"></span>버그 발생 위치</div>
+      <div class="brd-select-wrap">
+        <select id="br-area" class="brd-field" onchange="_gmBugReportOnAreaChange()">
+          <option value="" disabled selected>위치를 선택해 주세요</option>
+          <!-- 노출 텍스트만 '캔버스'로 통일. value는 Cloudflare Worker로 전송·집계되는
+               값이라 기존 제보와의 일관성을 위해 '시트 조정' 유지 (세션54) -->
+          <option value="시트 조정">캔버스 조정</option>
+          <option value="블록 기능">블록 기능</option>
+          <option value="이미지 업로드 기능">이미지 업로드 기능</option>
+          <option value="PNG 저장 기능">PNG 저장 기능</option>
+          <option value="슬롯 및 JSON 기능">슬롯 및 JSON 기능</option>
+          <option value="기타">기타 (직접 입력)</option>
+        </select>
+        <span class="brd-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+      </div>
+      <input id="br-area-other" class="brd-field brd-other-input" style="display:none" placeholder="어떤 위치였는지 적어 주세요">
+    </div>
+
+    <!-- 섹션 3: 버그 내용 -->
+    <div class="brd-section">
+      <div class="brd-section-label"><span class="brd-bar"></span>버그 내용<span class="brd-req">*</span></div>
+      <textarea id="br-detail" class="brd-field brd-textarea" placeholder="자유롭게 작성해주세요. 버그 발생 과정 및 경로를 순차적으로 작성해주시면 큰 도움이 됩니다.&#10;(예시: 컬러칩 블록에서 스포이드를 선택했더니 브라우저가 멈췄다)"></textarea>
+      <div id="br-err-content" class="brd-error" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="brd-footer">
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAADvDYJE65IYD8kU3" data-callback="_gmTurnstileCallback" data-size="flexible" style="margin-bottom:8px"></div>
+    <button id="br-submit-btn" class="brd-submit-btn" onclick="_gmBugReportSubmit()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
+      발송하기
+    </button>
+  </div>
+</div>
+
+<div id="bug-report-toast">
+  <span class="brd-toast-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <span class="brd-toast-msg"></span>
+</div>
+
+<script src="/legacy/state.js"></script>
+<script src="/legacy/color-picker.js"></script>
+<script src="/legacy/undo-redo.js"></script>
+<script src="/legacy/slots-storage.js"></script>
+<script src="/legacy/panel-colorchip-item.js"></script>
+<script src="/legacy/panel-bg.js"></script>
+<script src="/legacy/panel-block-img.js"></script>
+<script src="/legacy/panel-block-txt.js"></script>
+<script src="/legacy/preset-data.js"></script>
+<script src="/legacy/canvas-render.js"></script>
+<script src="/legacy/panel-header.js"></script>
+<script src="/legacy/ui-nav.js"></script>
+<script src="/legacy/png-export.js"></script>
+<script src="/legacy/stickers.js"></script>
+<script src="/legacy/main.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="/legacy/bug-report.js"></script>
+<script src="/legacy/guide.js"></script>
+
+<!-- 블록 추가 팝업 — canvas-stage transform 영향 밖에 배치 (fixed 좌표 정확성 확보) -->
+<div class="blk-popup" id="blk-popup"></div>
+
+<!-- 스티커 우클릭 컨텍스트 메뉴 -->
+<div id="sticker-ctx-menu">
+  <button class="ctx-item" onclick="_ctxDuplicate()">
+    <span class="ci-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>
+    복제<span class="ci-key">⌘D</span>
+  </button>
+  <div class="ctx-sep"></div>
+  <button class="ctx-item" onclick="_ctxBringToFront()">
+    <span class="ci-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="13" height="13" rx="2" fill="currentColor" fill-opacity=".14"/><path d="M16 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h3"/></svg></span>
+    맨 앞으로<span class="ci-key">⌘]</span>
+  </button>
+  <button class="ctx-item" onclick="_ctxSendToBack()">
+    <span class="ci-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="13" rx="2" fill="currentColor" fill-opacity=".14"/><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg></span>
+    맨 뒤로<span class="ci-key">⌘[</span>
+  </button>
+  <button class="ctx-item" id="sticker-ctx-lock-btn" onclick="_ctxToggleLock()">
+    <span class="ci-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+    <span id="sticker-ctx-lock-lbl">잠금</span><span class="ci-key">⌘L</span>
+  </button>
+  <div class="ctx-sep"></div>
+  <button class="ctx-item danger" onclick="_ctxDelete()">
+    <span class="ci-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.4h7a1.5 1.5 0 0 0 1.5-1.4L18 7"/></svg></span>
+    삭제<span class="ci-key">⌫</span>
+  </button>
+</div>
+
+<!-- 텍스트 툴바 팝오버 — floating-bar의 transform/overflow:hidden 영향 차단을 위해 body 직속 배치 -->
+<div class="tfb-popover tfb-font-popover" id="tfb-font-pop">
+  <div class="tfb-pop-label">글꼴</div>
+  <button class="tfb-font-item on" data-font="Pretendard" onclick="tfbSelectFont('Pretendard')"><span style="font-family:'Pretendard'">Pretendard</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Noto Serif KR" onclick="tfbSelectFont('Noto Serif KR')"><span style="font-family:'Noto Serif KR'">Noto Serif KR</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Cinzel" onclick="tfbSelectFont('Cinzel')"><span style="font-family:'Cinzel'">Cinzel</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Black Han Sans" onclick="tfbSelectFont('Black Han Sans')"><span style="font-family:'Black Han Sans'">Black Han Sans</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Chiron GoRound TC" onclick="tfbSelectFont('Chiron GoRound TC')"><span style="font-family:'Chiron GoRound TC'">Chiron GoRound TC</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Orbit" onclick="tfbSelectFont('Orbit')"><span style="font-family:'Orbit'">Orbit</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Mrs Saint Delafield" onclick="tfbSelectFont('Mrs Saint Delafield')"><span style="font-family:'Mrs Saint Delafield'">Mrs Saint Delafield</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Corinthia" onclick="tfbSelectFont('Corinthia')"><span style="font-family:'Corinthia'">Corinthia</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Bitcount Grid Double" onclick="tfbSelectFont('Bitcount Grid Double')"><span style="font-family:'Bitcount Grid Double'">Bitcount Grid Double</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Bangers" onclick="tfbSelectFont('Bangers')"><span style="font-family:'Bangers'">Bangers</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-font-item" data-font="Rubik Dirt" onclick="tfbSelectFont('Rubik Dirt')"><span style="font-family:'Rubik Dirt'">Rubik Dirt</span><span class="tfb-fi-check">✓</span></button>
+</div>
+
+<div class="tfb-popover tfb-preset-popover" id="tfb-preset-pop">
+  <div class="tfb-pop-label">텍스트 종류</div>
+  <button class="tfb-preset-item" data-sz="18" onclick="tfbApplyPreset('18')"><span>제목</span><span class="tfb-sz-badge">18px</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-preset-item on" data-sz="13" onclick="tfbApplyPreset('13')"><span>본문</span><span class="tfb-sz-badge">13px</span><span class="tfb-fi-check">✓</span></button>
+  <button class="tfb-preset-item" data-sz="10" onclick="tfbApplyPreset('10')"><span>캡션</span><span class="tfb-sz-badge">10px</span><span class="tfb-fi-check">✓</span></button>
+</div>
+
+<div class="tfb-popover" id="tfb-align-pop" style="min-width:auto;">
+  <div class="tfb-pop-label">정렬</div>
+  <div class="tfb-pop-row">
+    <button class="tfb-btn align-tile" id="tfb-align-left" onclick="tfbApply('align','left')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H3"/><path d="M17 18H3"/><path d="M21 6H3"/></svg>
+      <span class="tfb-tip">왼쪽 정렬</span>
+    </button>
+    <button class="tfb-btn align-tile" id="tfb-align-center" onclick="tfbApply('align','center')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12H7"/><path d="M19 18H5"/><path d="M21 6H3"/></svg>
+      <span class="tfb-tip">가운데 정렬</span>
+    </button>
+    <button class="tfb-btn align-tile" id="tfb-align-right" onclick="tfbApply('align','right')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H9"/><path d="M21 18H7"/><path d="M21 6H3"/></svg>
+      <span class="tfb-tip">오른쪽 정렬</span>
+    </button>
+  </div>
+</div>
+
+<div class="tfb-popover" id="tfb-list-pop" style="min-width:196px;">
+  <div class="tfb-pop-label">목록 종류</div>
+  <div class="tfb-pop-tiles">
+    <button class="tfb-tile" id="tfb-lm-none" onclick="tfbApply('listMode','none')">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none"><line x1="2" y1="6" x2="20" y2="6" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tfb-tile" id="tfb-lm-bullet-circle" onclick="tfbApply('listMode','bullet-circle')">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none"><circle cx="3" cy="6.5" r="2.2" fill="#3A3A3A"/><line x1="7.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><circle cx="3" cy="13" r="2.2" fill="#3A3A3A"/><line x1="7.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tfb-tile" id="tfb-lm-bullet-check" onclick="tfbApply('listMode','bullet-check')">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none"><polyline points="1,7 3.5,9.5 7.5,3.5" stroke="#3A3A3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="9.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><polyline points="1,14 3.5,16.5 7.5,10.5" stroke="#3A3A3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="9.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tfb-tile" id="tfb-lm-bullet-tri" onclick="tfbApply('listMode','bullet-tri')">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none"><polygon points="1,4 6.5,6.5 1,9" fill="#3A3A3A"/><line x1="8.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><polygon points="1,11 6.5,13.5 1,16" fill="#3A3A3A"/><line x1="8.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tfb-tile" id="tfb-lm-bullet-arrow" onclick="tfbApply('listMode','bullet-arrow')">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none"><path d="M1 6.5 H6 M4.5 4.5 L6.5 6.5 L4.5 8.5" stroke="#3A3A3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="8.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><path d="M1 13.5 H6 M4.5 11.5 L6.5 13.5 L4.5 15.5" stroke="#3A3A3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="8.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tfb-tile" id="tfb-lm-bullet-diamond" onclick="tfbApply('listMode','bullet-diamond')">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none"><polygon points="3.5,4 6.5,6.5 3.5,9 0.5,6.5" fill="#3A3A3A"/><line x1="8.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><polygon points="3.5,11 6.5,13.5 3.5,16 0.5,13.5" fill="#3A3A3A"/><line x1="8.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tfb-tile" id="tfb-lm-numbered" onclick="tfbApply('listMode','numbered')">
+      <svg width="22" height="18" viewBox="0 0 22 18"><text x="0" y="8.5" font-size="7" font-weight="700" fill="#3A3A3A" font-family="sans-serif">1.</text><line x1="8.5" y1="6.5" x2="20" y2="6.5" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/><text x="0" y="15.5" font-size="7" font-weight="700" fill="#3A3A3A" font-family="sans-serif">2.</text><line x1="8.5" y1="13" x2="16" y2="13" stroke="#3A3A3A" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- 전역 공용 컬러피커 (gmOpenColorPicker, color-picker.js) — 텍스트 툴바 3곳 + 전역설정·헤더·
+     배경지·그라디언트·컬러칩·블록배경 등 앱 전체 색상 선택 UI가 공유하는 팝오버 1개.
+     외부 클릭 시 닫힘은 오버레이 div가 아니라 document mousedown 리스너로 처리(color-picker.js)
+     — 캔버스를 덮는 풀스크린 오버레이를 두면 피커가 열린 동안 캔버스 클릭이 막히기 때문. -->
+<div id="gm-cp-pop" onclick="event.stopPropagation()">
+  <div class="gm-cp-header">
+    <span id="gm-cp-mini-prev" style="background:#212121;"></span>
+    <span id="gm-cp-mode-label">색상</span>
+    <button id="gm-cp-setdefault-btn" onclick="gmCpSetDefault()" style="display:none;">기본값 설정</button>
+    <button id="gm-cp-reset-btn" onclick="gmCpReset()">↩ 재설정</button>
+  </div>
+  <div id="gm-cp-strength" style="display:none;">
+    <div class="cp-strength-label">외곽선 강도</div>
+    <div class="cp-strength-row">
+      <button class="cp-strength-tile" data-lv="0" onclick="gmSetOutlineLevel(0)"><span style="font-weight:700;">가</span></button>
+      <button class="cp-strength-tile" data-lv="1" onclick="gmSetOutlineLevel(1)"><span style="font-weight:700;text-shadow:-0.9px -0.9px 0 #aaa,0.9px -0.9px 0 #aaa,-0.9px 0.9px 0 #aaa,0.9px 0.9px 0 #aaa;">가</span></button>
+      <button class="cp-strength-tile" data-lv="2" onclick="gmSetOutlineLevel(2)"><span style="font-weight:700;text-shadow:-1.5px -1.5px 0 #555,1.5px -1.5px 0 #555,-1.5px 1.5px 0 #555,1.5px 1.5px 0 #555;">가</span></button>
+    </div>
+    <div class="cp-sep"></div>
+  </div>
+  <!-- 인라인 HSV 피커 — 추가 클릭 없이 드래그로 색 선택 -->
+  <div id="gm-cp-sv" onpointerdown="gmCpSvPointerDown(event)">
+    <div id="gm-cp-sv-white"></div>
+    <div id="gm-cp-sv-black"></div>
+    <div id="gm-cp-sv-cursor"></div>
+  </div>
+  <div id="gm-cp-hue" onpointerdown="gmCpHuePointerDown(event)">
+    <div id="gm-cp-hue-cursor"></div>
+  </div>
+  <div id="gm-cp-hex-row">
+    <div id="gm-cp-hex-prev" style="background:#212121;"></div>
+    <span style="font-size:11px;color:#9E9E9E;font-family:'JetBrains Mono',monospace;">#</span>
+    <input id="gm-cp-hex-input" maxlength="6" value="212121" oninput="gmCpHexInputChanged(this.value)" onclick="this.select()">
+    <button id="gm-cp-eyedrop-btn" onclick="gmCpEyeDrop()" title="화면에서 색상 추출">
+      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+    </button>
+  </div>
+  <div class="cp-sep"></div>
+  <div class="cp-section-lbl">표준 색상</div>
+  <!-- 검정~흰색 8단계 한 줄 (design_handoff_gridmaker_ui ④) -->
+  <div class="cp-std-row">
+    <button class="cp-dot" data-c="#1A1A1A" style="background:#1A1A1A" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot" data-c="#3A3A3A" style="background:#3A3A3A" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot" data-c="#5A5A5A" style="background:#5A5A5A" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot" data-c="#7A7A7A" style="background:#7A7A7A" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot" data-c="#9A9A9A" style="background:#9A9A9A" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot" data-c="#BABABA" style="background:#BABABA" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot" data-c="#DADADA" style="background:#DADADA" onclick="gmCpPickColor(this.dataset.c)"></button>
+    <button class="cp-dot white" data-c="#FFFFFF" style="background:#FFFFFF" onclick="gmCpPickColor(this.dataset.c)"></button>
+  </div>
+  <div class="cp-sep"></div>
+  <div class="cp-section-lbl">맞춤 색상</div>
+  <div class="cp-std-row" id="gm-cp-custom-row"></div>
+</div>
+
+</body>
+</html>
